@@ -144,6 +144,7 @@ input[type=number] { -moz-appearance: textfield; }
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-md);
   padding: var(--space-6);
+  min-width: 0;
 }
 
 .field-label {
@@ -334,7 +335,8 @@ details > summary::-webkit-details-marker { display: none; }
     grid-template-columns: 1fr !important;
   }
 
-  /* Financial/biometrics grids collapse to 2 columns */
+  /* Financial/biometrics grids collapse cleanly */
+  .form-grid-3 { grid-template-columns: 1fr 1fr !important; }
   .form-grid-4 { grid-template-columns: 1fr 1fr !important; }
   .form-grid-5 { grid-template-columns: 1fr 1fr !important; }
 
@@ -348,6 +350,8 @@ details > summary::-webkit-details-marker { display: none; }
 @media (max-width: 480px) {
   main { padding: 12px 12px 32px !important; }
   .panel { padding: 14px !important; }
+  .form-grid-2,
+  .form-grid-3 { grid-template-columns: 1fr !important; }
   /* Payload comparison full width */
   .payload-grid { grid-template-columns: 1fr !important; }
 }

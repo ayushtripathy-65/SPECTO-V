@@ -50,9 +50,9 @@ function FieldRow({
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
-        <label className="field-label" htmlFor={fieldName} style={{ margin: 0 }}>
+    <div style={{ minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 5 }}>
+        <label className="field-label" htmlFor={fieldName} style={{ margin: 0, minWidth: 0 }}>
           {label}
         </label>
         {level && <SensitivityTag level={level} />}
@@ -122,7 +122,7 @@ export const FormPanel: React.FC<Props> = ({
           <p style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-tertiary)', margin: '0 0 10px', letterSpacing: '0.03em' }}>
             Personal and identity
           </p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="form-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
             <FieldRow label="Full name" fieldName="fullName" level={cl('fullName')}>
               <input id="fullName" className="input" type="text" value={formData.fullName}
                 onChange={e => onChange({ fullName: e.target.value })} placeholder="Priya Sharma" />
@@ -149,7 +149,7 @@ export const FormPanel: React.FC<Props> = ({
           <p style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-tertiary)', margin: '0 0 10px', letterSpacing: '0.03em' }}>
             Financial and demographic
           </p>
-          <div className="form-grid-4" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 10 }}>
+          <div className="form-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
             <FieldRow label="Date of birth" fieldName="dob" level={cl('dob')}>
               <input id="dob" className="input" type="date" value={formData.dob}
                 onChange={e => onChange({ dob: e.target.value })} />
@@ -179,43 +179,45 @@ export const FormPanel: React.FC<Props> = ({
           <p style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-tertiary)', margin: '0 0 10px', letterSpacing: '0.03em' }}>
             Biometrics and health
           </p>
-          <div className="form-grid-5" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr', gap: 10, alignItems: 'end' }}>
-            <FieldRow label="Height (cm)" fieldName="heightCm" level={cl('heightCm')}>
-              <input id="heightCm" className="input" type="number" min="100" max="250"
-                value={formData.heightCm}
-                onChange={e => onChange({ heightCm: parseFloat(e.target.value) || 0 })} />
-            </FieldRow>
-            <FieldRow label="Weight (kg)" fieldName="weightKg" level={cl('weightKg')}>
-              <input id="weightKg" className="input" type="number" min="30" max="250"
-                value={formData.weightKg}
-                onChange={e => onChange({ weightKg: parseFloat(e.target.value) || 0 })} />
-            </FieldRow>
-            <div style={{ paddingBottom: 2 }}>
-              <div style={{ marginBottom: 5 }}>
-                <span className="field-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  Diabetes <SensitivityTag level={cl('hasDiabetes') || 'SENSITIVE'} />
-                </span>
-              </div>
-              <Toggle id="hasDiabetes" checked={formData.hasDiabetes}
-                onChange={v => onChange({ hasDiabetes: v })} label="Diagnosed" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="form-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+              <FieldRow label="Height (cm)" fieldName="heightCm" level={cl('heightCm')}>
+                <input id="heightCm" className="input" type="number" min="100" max="250"
+                  value={formData.heightCm}
+                  onChange={e => onChange({ heightCm: parseFloat(e.target.value) || 0 })} />
+              </FieldRow>
+              <FieldRow label="Weight (kg)" fieldName="weightKg" level={cl('weightKg')}>
+                <input id="weightKg" className="input" type="number" min="30" max="250"
+                  value={formData.weightKg}
+                  onChange={e => onChange({ weightKg: parseFloat(e.target.value) || 0 })} />
+              </FieldRow>
             </div>
-            <div style={{ paddingBottom: 2 }}>
-              <div style={{ marginBottom: 5 }}>
-                <span className="field-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  Hypertension <SensitivityTag level={cl('hasHypertension') || 'SENSITIVE'} />
-                </span>
+
+            <div className="form-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
+                  <span className="field-label" style={{ margin: 0, minWidth: 0 }}>Diabetes</span>
+                  <SensitivityTag level={cl('hasDiabetes') || 'SENSITIVE'} />
+                </div>
+                <Toggle id="hasDiabetes" checked={formData.hasDiabetes}
+                  onChange={v => onChange({ hasDiabetes: v })} label="Diagnosed" />
               </div>
-              <Toggle id="hasHypertension" checked={formData.hasHypertension}
-                onChange={v => onChange({ hasHypertension: v })} label="High BP" />
-            </div>
-            <div style={{ paddingBottom: 2 }}>
-              <div style={{ marginBottom: 5 }}>
-                <span className="field-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  Smoker <SensitivityTag level={cl('isSmoker') || 'SENSITIVE'} />
-                </span>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
+                  <span className="field-label" style={{ margin: 0, minWidth: 0 }}>Hypertension</span>
+                  <SensitivityTag level={cl('hasHypertension') || 'SENSITIVE'} />
+                </div>
+                <Toggle id="hasHypertension" checked={formData.hasHypertension}
+                  onChange={v => onChange({ hasHypertension: v })} label="High BP" />
               </div>
-              <Toggle id="isSmoker" checked={formData.isSmoker}
-                onChange={v => onChange({ isSmoker: v })} label="Tobacco" />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
+                  <span className="field-label" style={{ margin: 0, minWidth: 0 }}>Smoker</span>
+                  <SensitivityTag level={cl('isSmoker') || 'SENSITIVE'} />
+                </div>
+                <Toggle id="isSmoker" checked={formData.isSmoker}
+                  onChange={v => onChange({ isSmoker: v })} label="Tobacco" />
+              </div>
             </div>
           </div>
         </section>
