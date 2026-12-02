@@ -1,16 +1,5 @@
 import React from 'react';
-import {
-  ShieldCheck,
-  ShieldAlert,
-  Wifi,
-  WifiOff,
-  UserCheck,
-  Flame,
-  Moon,
-  Sun,
-  AlertTriangle,
-  RefreshCw,
-} from 'lucide-react';
+import { ShieldCheck, Wifi, WifiOff, ChevronDown, AlertTriangle, UserCircle } from 'lucide-react';
 import { PresetProfile, SAMPLE_PROFILES } from '../mock/sampleUsers';
 
 interface Props {
@@ -33,149 +22,312 @@ export const Navbar: React.FC<Props> = ({
   isOnline,
   isSimulatedOffline,
   onToggleSimulatedOffline,
-  lastPingTime,
   queuedCount,
   onSelectProfile,
   onTriggerRejectionTest,
   isDarkMode,
   onToggleDarkMode,
 }) => {
+  const [samplesOpen, setSamplesOpen] = React.useState(false);
+  const [moreOpen, setMoreOpen] = React.useState(false);
+
   return (
-    <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <header
+      style={{
+        background: 'var(--surface-0)',
+        borderBottom: '1px solid var(--surface-border)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        boxShadow: 'var(--shadow-sm)',
+      }}
+    >
+      <div
+        style={{
+          maxWidth: 1280,
+          margin: '0 auto',
+          padding: '0 24px',
+          height: 56,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 16,
+        }}
+      >
         {/* Brand */}
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-xl flex items-center justify-center shadow-lg shadow-cyan-500/5">
-            <ShieldCheck className="w-6 h-6 text-cyan-400" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-lg tracking-tight bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
-                DataShadow Web
-              </span>
-              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 font-semibold">
-                Zero-Trust
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 hidden sm:block">
-              Browser-First Personal Data Architecture &bull; Client Compute &bull; Minimization
-            </p>
-          </div>
-        </div>
-
-        {/* Center / Controls */}
-        <div className="flex items-center gap-3">
-          {/* Mode Switcher */}
-          <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
-            <button
-              onClick={() => onToggleMode('DATASHADOW')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                mode === 'DATASHADOW'
-                  ? 'bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>DataShadow</span>
-            </button>
-            <button
-              onClick={() => onToggleMode('TRADITIONAL')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                mode === 'TRADITIONAL'
-                  ? 'bg-rose-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Flame className="w-3.5 h-3.5" />
-              <span>Traditional</span>
-            </button>
-          </div>
-
-          {/* Network Simulator Toggle */}
-          <button
-            onClick={onToggleSimulatedOffline}
-            title={isSimulatedOffline ? 'Simulating Offline Network' : 'Network Active'}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-              isSimulatedOffline
-                ? 'bg-amber-950/80 text-amber-300 border-amber-700 animate-pulse'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
-            }`}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <ShieldCheck
+            size={18}
+            style={{ color: 'var(--accent)', flexShrink: 0 }}
+            strokeWidth={2.2}
+          />
+          <span
+            style={{
+              fontWeight: 700,
+              fontSize: '15px',
+              color: 'var(--text-primary)',
+              letterSpacing: '-0.01em',
+              whiteSpace: 'nowrap',
+            }}
           >
-            {isSimulatedOffline ? (
-              <>
-                <WifiOff className="w-3.5 h-3.5 text-amber-400" />
-                <span>Simulated Offline</span>
-              </>
-            ) : (
-              <>
-                <Wifi className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden md:inline">Online</span>
-              </>
-            )}
-            {queuedCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">
-                {queuedCount} Q
-              </span>
-            )}
-          </button>
+            DataShadow
+          </span>
+          <span
+            style={{
+              fontSize: '12px',
+              color: 'var(--text-tertiary)',
+              display: 'none',
+            }}
+            className="sm-show"
+          >
+            Private-by-default loan and health pre-check
+          </span>
         </div>
 
-        {/* Right Tools */}
-        <div className="flex items-center gap-2">
-          {/* Preset Profile Loader */}
-          <div className="relative group">
-            <button className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/80 hover:bg-slate-800 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition">
-              <UserCheck className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="hidden sm:inline">Load Sample</span>
+        <div style={{ flex: 1 }} />
+
+        {/* Mode segmented control */}
+        <div
+          style={{
+            display: 'flex',
+            background: 'var(--surface-2)',
+            border: '1px solid var(--surface-border)',
+            borderRadius: 'var(--r-lg)',
+            padding: 3,
+            gap: 2,
+          }}
+        >
+          {(['DATASHADOW', 'TRADITIONAL'] as const).map(m => (
+            <button
+              key={m}
+              onClick={() => onToggleMode(m)}
+              style={{
+                padding: '4px 12px',
+                fontSize: '12px',
+                fontWeight: 600,
+                borderRadius: 'var(--r-md)',
+                border: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.15s',
+                fontFamily: 'var(--font-body)',
+                background: mode === m ? 'var(--surface-0)' : 'transparent',
+                color: mode === m ? 'var(--text-primary)' : 'var(--text-tertiary)',
+                boxShadow: mode === m ? 'var(--shadow-sm)' : 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {m === 'DATASHADOW' ? 'DataShadow' : 'Traditional'}
             </button>
-            <div className="absolute right-0 mt-1 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2 hidden group-hover:block z-50">
-              <div className="text-[11px] font-semibold text-slate-400 px-2 py-1 uppercase tracking-wider">
-                Select Demo Applicant:
-              </div>
-              {SAMPLE_PROFILES.map(profile => (
+          ))}
+        </div>
+
+        {/* Online indicator */}
+        <button
+          onClick={onToggleSimulatedOffline}
+          title={isSimulatedOffline ? 'Click to restore connection' : 'Simulate offline'}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            fontSize: '12px',
+            fontWeight: 500,
+            color: isSimulatedOffline ? 'var(--warn)' : 'var(--text-secondary)',
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            fontFamily: 'var(--font-body)',
+            padding: '4px 2px',
+            flexShrink: 0,
+          }}
+        >
+          <span
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: '50%',
+              background: isSimulatedOffline ? 'var(--warn)' : 'var(--ok)',
+              display: 'inline-block',
+              flexShrink: 0,
+            }}
+          />
+          {isSimulatedOffline
+            ? `Offline${queuedCount > 0 ? ` · ${queuedCount} queued` : ''}`
+            : 'Online'}
+        </button>
+
+        {/* Load sample dropdown */}
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={() => { setSamplesOpen(v => !v); setMoreOpen(false); }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: '5px 10px',
+              fontSize: '12px',
+              fontWeight: 500,
+              color: 'var(--text-secondary)',
+              background: 'none',
+              border: '1px solid var(--surface-border)',
+              borderRadius: 'var(--r-md)',
+              cursor: 'pointer',
+              fontFamily: 'var(--font-body)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <UserCircle size={13} />
+            <span>Load sample</span>
+            <ChevronDown size={11} />
+          </button>
+
+          {samplesOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: 'calc(100% + 6px)',
+                background: 'var(--surface-0)',
+                border: '1px solid var(--surface-border)',
+                borderRadius: 'var(--r-lg)',
+                boxShadow: 'var(--shadow-lg)',
+                width: 240,
+                overflow: 'hidden',
+                zIndex: 100,
+              }}
+            >
+              {SAMPLE_PROFILES.map(p => (
                 <button
-                  key={profile.id}
-                  onClick={() => onSelectProfile(profile)}
-                  className="w-full text-left p-2 rounded-lg hover:bg-slate-800 transition group/item"
+                  key={p.id}
+                  onClick={() => { onSelectProfile(p); setSamplesOpen(false); }}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '9px 14px',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-body)',
+                    borderBottom: '1px solid var(--surface-border)',
+                  }}
                 >
-                  <div className="text-xs font-medium text-slate-200 group-hover/item:text-cyan-400">
-                    {profile.label}
+                  <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>
+                    {p.label}
                   </div>
-                  <div className="text-[10px] text-slate-400 truncate">{profile.subtitle}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: 1 }}>
+                    {p.subtitle}
+                  </div>
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Server Rejection Test Demo Button */}
-          <button
-            onClick={onTriggerRejectionTest}
-            title="Deliberately send raw sensitive data to demonstrate server-side blocking"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 text-xs font-medium rounded-lg border border-rose-800 transition"
-          >
-            <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-            <span className="hidden lg:inline">Test Server Rejection</span>
-          </button>
-
-          {/* Theme Toggle */}
-          <button
-            onClick={onToggleDarkMode}
-            className="p-2 text-slate-400 hover:text-slate-200 rounded-lg bg-slate-950 border border-slate-800"
-            title="Toggle theme"
-          >
-            {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-          </button>
+          )}
         </div>
+
+        {/* More menu */}
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={() => { setMoreOpen(v => !v); setSamplesOpen(false); }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: '5px 10px',
+              fontSize: '12px',
+              fontWeight: 500,
+              color: 'var(--text-secondary)',
+              background: 'none',
+              border: '1px solid var(--surface-border)',
+              borderRadius: 'var(--r-md)',
+              cursor: 'pointer',
+              fontFamily: 'var(--font-body)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            More
+            <ChevronDown size={11} />
+          </button>
+
+          {moreOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: 'calc(100% + 6px)',
+                background: 'var(--surface-0)',
+                border: '1px solid var(--surface-border)',
+                borderRadius: 'var(--r-lg)',
+                boxShadow: 'var(--shadow-lg)',
+                width: 200,
+                overflow: 'hidden',
+                zIndex: 100,
+              }}
+            >
+              <button
+                onClick={() => { onTriggerRejectionTest(); setMoreOpen(false); }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '9px 14px',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-body)',
+                  borderBottom: '1px solid var(--surface-border)',
+                  fontSize: '13px',
+                  color: 'var(--bad)',
+                  fontWeight: 500,
+                }}
+              >
+                <AlertTriangle size={13} />
+                Test server rejection
+              </button>
+              <button
+                onClick={() => { onToggleDarkMode(); setMoreOpen(false); }}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '9px 14px',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-body)',
+                  fontSize: '13px',
+                  color: 'var(--text-secondary)',
+                  fontWeight: 500,
+                }}
+              >
+                {isDarkMode ? 'Light theme' : 'Dark theme'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Close dropdowns on outside click */}
+        {(samplesOpen || moreOpen) && (
+          <div
+            style={{ position: 'fixed', inset: 0, zIndex: 99 }}
+            onClick={() => { setSamplesOpen(false); setMoreOpen(false); }}
+          />
+        )}
       </div>
 
-      {/* Offline Alert Strip */}
+      {/* Offline stripe */}
       {isSimulatedOffline && (
-        <div className="bg-amber-950/90 border-t border-amber-800 px-4 py-1.5 text-center text-xs text-amber-200 flex items-center justify-center gap-2">
-          <WifiOff className="w-3.5 h-3.5 text-amber-400 animate-bounce" />
-          <span>
-            <strong>Simulated Offline Mode Active.</strong> Local evaluations run entirely in Web
-            Worker. Remote hybrid tasks are queued safely on client.
-          </span>
+        <div
+          style={{
+            background: 'var(--warn-bg)',
+            borderTop: '1px solid color-mix(in srgb, var(--warn) 20%, transparent)',
+            padding: '6px 24px',
+            fontSize: '12px',
+            color: 'var(--warn)',
+            textAlign: 'center',
+            fontWeight: 500,
+          }}
+        >
+          Simulated offline mode — local evaluations continue, remote tasks are queued.
         </div>
       )}
     </header>

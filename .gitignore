@@ -1,8 +1,8 @@
 # Dependencies
 node_modules/
 
-# Production build output (committed for zero-config hosting on Render)
-# dist/
+# Production build output
+dist/
 dist-ssr/
 
 # Environment files

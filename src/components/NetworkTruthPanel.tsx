@@ -1,17 +1,5 @@
 import React, { useState } from 'react';
-import {
-  ShieldCheck,
-  Flame,
-  ArrowRight,
-  TrendingDown,
-  Terminal,
-  AlertTriangle,
-  Send,
-  CheckCircle2,
-  XCircle,
-  Copy,
-  Check,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle, Copy, Check, ChevronDown } from 'lucide-react';
 import { NetworkLogEntry } from '../core/types';
 
 interface Props {
@@ -30,6 +18,19 @@ interface Props {
   lastRejectionResult: any | null;
 }
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      onClick={() => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); }}
+      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', padding: 4, display: 'flex' }}
+      title="Copy"
+    >
+      {copied ? <Check size={12} style={{ color: 'var(--ok)' }} /> : <Copy size={12} />}
+    </button>
+  );
+}
+
 export const NetworkTruthPanel: React.FC<Props> = ({
   mode,
   traditionalPayload,
@@ -39,242 +40,171 @@ export const NetworkTruthPanel: React.FC<Props> = ({
   onTriggerRejectionTest,
   lastRejectionResult,
 }) => {
-  const [copiedSide, setCopiedSide] = useState<'left' | 'right' | null>(null);
+  const [logsOpen, setLogsOpen] = useState(false);
 
-  const rawFieldsSent =
-    mode === 'TRADITIONAL'
-      ? metrics?.rawSensitiveFieldsInTraditional || 14
-      : metrics?.rawSensitiveFieldsInMinimized || 0;
-
-  const handleCopy = (text: string, side: 'left' | 'right') => {
-    navigator.clipboard.writeText(text);
-    setCopiedSide(side);
-    setTimeout(() => setCopiedSide(null), 2000);
-  };
+  const hasData = traditionalPayload && minimizedPayload && metrics;
+  const sensitiveSent = mode === 'TRADITIONAL'
+    ? (metrics?.rawSensitiveFieldsInTraditional ?? 0)
+    : (metrics?.rawSensitiveFieldsInMinimized ?? 0);
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-              <Terminal className="w-5 h-5 text-cyan-400" />
-              <span>Network Truth &amp; Minimization Inspector</span>
-            </h2>
-            <span className="text-[10px] bg-cyan-950 text-cyan-400 px-2 py-0.5 rounded font-mono font-bold border border-cyan-800">
-              SIDE-BY-SIDE VERIFICATION
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Transparent comparison of outbound wire payloads. Zero sensitive data is transmitted in
-            DataShadow mode.
-          </p>
-        </div>
-
-        {/* Rejection Test Action */}
-        <button
-          onClick={onTriggerRejectionTest}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-950/70 hover:bg-rose-900/90 text-rose-300 border border-rose-800 text-xs font-semibold rounded-lg transition"
-        >
-          <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-          <span>Simulate Server Rejection</span>
-        </button>
+    <div className="panel" style={{ padding: 20 }}>
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+          What left your device
+        </h2>
+        <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', margin: '3px 0 0' }}>
+          Side-by-side comparison of what a typical app sends versus what DataShadow sends.
+        </p>
       </div>
 
-      {/* Hero Metric Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-        {/* Metric 1: Raw Sensitive Fields Transmitted */}
+      {/* Key result line */}
+      {hasData && (
         <div
-          className={`p-3.5 rounded-xl border transition-all ${
-            mode === 'DATASHADOW'
-              ? 'bg-emerald-950/30 border-emerald-800/60 shadow-lg shadow-emerald-950/20'
-              : 'bg-rose-950/40 border-rose-800/80 shadow-lg shadow-rose-950/20'
-          }`}
+          className="reveal-anim"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '10px 14px',
+            borderRadius: 'var(--r-md)',
+            background: mode === 'DATASHADOW' ? 'var(--ok-bg)' : 'var(--bad-bg)',
+            border: `1px solid ${mode === 'DATASHADOW' ? 'color-mix(in srgb, var(--ok) 25%, transparent)' : 'color-mix(in srgb, var(--bad) 25%, transparent)'}`,
+            marginBottom: 16,
+          }}
         >
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-              Sensitive Fields Sent
-            </span>
-            {mode === 'DATASHADOW' ? (
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            ) : (
-              <Flame className="w-4 h-4 text-rose-400 animate-bounce" />
-            )}
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span
-              className={`text-2xl font-mono font-extrabold ${
-                mode === 'DATASHADOW' ? 'text-emerald-400' : 'text-rose-400'
-              }`}
-            >
-              {rawFieldsSent}
-            </span>
-            <span className="text-xs text-slate-400">fields</span>
-          </div>
-          <span
-            className={`text-[10px] font-medium block mt-1 ${
-              mode === 'DATASHADOW' ? 'text-emerald-300' : 'text-rose-300'
-            }`}
-          >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {mode === 'DATASHADOW'
-              ? '✓ Zero-Trust verified'
-              : '⚠ High-risk data exposure'}
-          </span>
+              ? <CheckCircle size={15} style={{ color: 'var(--ok)', flexShrink: 0 }} />
+              : <AlertTriangle size={15} style={{ color: 'var(--bad)', flexShrink: 0 }} />
+            }
+            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+              {mode === 'DATASHADOW'
+                ? `0 sensitive fields left your device · ${metrics?.bytesReducedPercent ?? 0}% smaller payload`
+                : `${sensitiveSent} sensitive fields sent to server · full raw payload transmitted`}
+            </span>
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
+            {mode === 'DATASHADOW'
+              ? `${metrics?.minimizedBytes ?? 0} B sent`
+              : `${metrics?.rawBytes ?? 0} B sent`}
+          </div>
+        </div>
+      )}
+
+      {/* Payload comparison */}
+      <div className="payload-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+        {/* Left: Traditional (raw) */}
+        <div style={{
+          background: 'var(--surface-1)',
+          border: '1px solid var(--surface-border)',
+          borderRadius: 'var(--r-md)',
+          overflow: 'hidden',
+        }}>
+          <div style={{
+            padding: '8px 12px',
+            borderBottom: '1px solid var(--surface-border)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: 'var(--bad-bg)',
+          }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--bad)' }}>
+              What a normal app would send
+            </span>
+            {traditionalPayload && <CopyButton text={JSON.stringify(traditionalPayload, null, 2)} />}
+          </div>
+          <pre style={{
+            margin: 0,
+            padding: '10px 12px',
+            fontFamily: 'var(--font-mono)',
+            fontSize: '11px',
+            color: 'var(--text-secondary)',
+            overflowX: 'auto',
+            maxHeight: 220,
+            overflowY: 'auto',
+            lineHeight: 1.6,
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-all',
+          }}>
+            {traditionalPayload
+              ? JSON.stringify(traditionalPayload, null, 2)
+              : '// Run pre-check to see payload'}
+          </pre>
         </div>
 
-        {/* Metric 2: Bandwidth Minimization */}
-        <div className="bg-slate-950/80 border border-slate-800 p-3.5 rounded-xl">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-              Payload Reduction
+        {/* Right: DataShadow (minimized) */}
+        <div style={{
+          background: 'var(--surface-1)',
+          border: '1px solid var(--surface-border)',
+          borderRadius: 'var(--r-md)',
+          overflow: 'hidden',
+        }}>
+          <div style={{
+            padding: '8px 12px',
+            borderBottom: '1px solid var(--surface-border)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: 'var(--ok-bg)',
+          }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ok)' }}>
+              What DataShadow sent
             </span>
-            <TrendingDown className="w-4 h-4 text-cyan-400" />
+            {minimizedPayload && <CopyButton text={JSON.stringify(minimizedPayload, null, 2)} />}
           </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-mono font-extrabold text-cyan-400">
-              {metrics ? `${metrics.bytesReducedPercent}%` : '84.5%'}
-            </span>
-          </div>
-          <span className="text-[10px] text-slate-400 block mt-1">
-            {metrics
-              ? `${metrics.rawBytes} bytes → ${metrics.minimizedBytes} bytes`
-              : 'Significant bandwidth reduction'}
-          </span>
-        </div>
-
-        {/* Metric 3: Identifier Hashing */}
-        <div className="bg-slate-950/80 border border-slate-800 p-3.5 rounded-xl">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-              Identity Protection
-            </span>
-            <ShieldCheck className="w-4 h-4 text-purple-400" />
-          </div>
-          <div className="text-sm font-mono font-bold text-purple-300 mt-1">
-            {mode === 'DATASHADOW' ? 'Salted Pseudonym' : 'Raw ID / Aadhaar'}
-          </div>
-          <span className="text-[10px] text-slate-400 block mt-1">
-            {mode === 'DATASHADOW' ? 'SHA-256 client salted' : 'Plaintext exposed'}
-          </span>
-        </div>
-
-        {/* Metric 4: Differential Privacy */}
-        <div className="bg-slate-950/80 border border-slate-800 p-3.5 rounded-xl">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-              Health Noise Status
-            </span>
-            <CheckCircle2 className="w-4 h-4 text-amber-400" />
-          </div>
-          <div className="text-sm font-mono font-bold text-amber-300 mt-1">
-            {mode === 'DATASHADOW' ? 'Laplace DP Active' : 'No Differential Noise'}
-          </div>
-          <span className="text-[10px] text-slate-400 block mt-1">
-            {mode === 'DATASHADOW' ? 'Mathematical privacy guarantee' : 'Exact values leaked'}
-          </span>
+          <pre style={{
+            margin: 0,
+            padding: '10px 12px',
+            fontFamily: 'var(--font-mono)',
+            fontSize: '11px',
+            color: mode === 'DATASHADOW' ? 'var(--ok)' : 'var(--text-secondary)',
+            overflowX: 'auto',
+            maxHeight: 220,
+            overflowY: 'auto',
+            lineHeight: 1.6,
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-all',
+          }}>
+            {minimizedPayload
+              ? JSON.stringify(minimizedPayload, null, 2)
+              : '// Run pre-check to see minimised payload'}
+          </pre>
         </div>
       </div>
 
-      {/* Side-by-Side Payload Comparison View */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Left: Traditional Payload */}
-        <div className="bg-slate-950/90 border border-rose-900/40 rounded-xl overflow-hidden flex flex-col">
-          <div className="bg-rose-950/40 px-3.5 py-2.5 border-b border-rose-900/50 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Flame className="w-4 h-4 text-rose-400" />
-              <span className="text-xs font-bold text-rose-200">
-                Traditional Web App Transmission (Insecure)
-              </span>
-            </div>
-            <button
-              onClick={() =>
-                handleCopy(JSON.stringify(traditionalPayload, null, 2), 'left')
-              }
-              className="text-slate-400 hover:text-slate-200 text-xs flex items-center gap-1"
-            >
-              {copiedSide === 'left' ? (
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-
-          <div className="p-3 bg-slate-950 font-mono text-[11px] text-slate-300 flex-1 overflow-x-auto max-h-72 leading-relaxed">
-            <pre className="text-rose-300/90 whitespace-pre-wrap">
-              {traditionalPayload
-                ? JSON.stringify(traditionalPayload, null, 2)
-                : '// Click "Execute Pipeline" or load sample user'}
-            </pre>
-          </div>
-
-          <div className="bg-rose-950/20 px-3 py-1.5 border-t border-rose-900/40 text-[10px] text-rose-300 flex items-center gap-1.5">
-            <AlertTriangle className="w-3 h-3 text-rose-400 flex-shrink-0" />
-            <span>Sends raw Aadhaar/SSN, full contact details, financial numbers &amp; diagnosis.</span>
-          </div>
-        </div>
-
-        {/* Right: DataShadow Payload */}
-        <div className="bg-slate-950/90 border border-emerald-900/50 rounded-xl overflow-hidden flex flex-col">
-          <div className="bg-emerald-950/40 px-3.5 py-2.5 border-b border-emerald-900/50 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs font-bold text-emerald-200">
-                DataShadow Zero-Trust Transmission (Protected)
-              </span>
-            </div>
-            <button
-              onClick={() =>
-                handleCopy(JSON.stringify(minimizedPayload, null, 2), 'right')
-              }
-              className="text-slate-400 hover:text-slate-200 text-xs flex items-center gap-1"
-            >
-              {copiedSide === 'right' ? (
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-
-          <div className="p-3 bg-slate-950 font-mono text-[11px] text-slate-300 flex-1 overflow-x-auto max-h-72 leading-relaxed">
-            <pre className="text-emerald-300 whitespace-pre-wrap">
-              {minimizedPayload
-                ? JSON.stringify(minimizedPayload, null, 2)
-                : '// Click "Execute Pipeline" to inspect minimized payload'}
-            </pre>
-          </div>
-
-          <div className="bg-emerald-950/20 px-3 py-1.5 border-t border-emerald-900/40 text-[10px] text-emerald-300 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-            <span>All raw fields dropped or bucketed; pseudonymized hash + Laplace differential noise.</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Live Server Rejection Feedback Banner */}
+      {/* Server rejection feedback */}
       {lastRejectionResult && (
-        <div className="bg-rose-950/80 border border-rose-800 rounded-xl p-4 space-y-2 animate-fadeIn shadow-2xl">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-rose-300 font-bold text-sm">
-              <XCircle className="w-5 h-5 text-rose-400" />
-              <span>SERVER-SIDE DEFENSE ACTIVATED: HTTP 422 ZERO-TRUST VIOLATION</span>
-            </div>
-            <span className="text-xs font-mono bg-rose-900/80 text-rose-200 px-2 py-0.5 rounded border border-rose-700">
-              REJECTED_ZERO_TRUST_VIOLATION
-            </span>
+        <div
+          className="reveal-anim"
+          style={{
+            padding: '12px 14px',
+            borderRadius: 'var(--r-md)',
+            background: 'var(--bad-bg)',
+            border: '1px solid color-mix(in srgb, var(--bad) 30%, transparent)',
+            marginBottom: 16,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: 'var(--bad)', fontSize: '13px', marginBottom: 6 }}>
+            <AlertTriangle size={14} />
+            Server rejected payload — HTTP 422 Zero-Trust violation
           </div>
-          <p className="text-xs text-rose-200">
-            {lastRejectionResult.message ||
-              'Server rejected payload containing raw unminimized attributes.'}
+          <p style={{ margin: '0 0 8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+            {lastRejectionResult.message}
           </p>
-          {lastRejectionResult.violations && lastRejectionResult.violations.length > 0 && (
-            <div className="space-y-1 pt-1 border-t border-rose-900/60 font-mono text-xs">
-              {lastRejectionResult.violations.map((v: any, idx: number) => (
-                <div key={idx} className="bg-slate-950/80 p-2 rounded border border-rose-900/50">
-                  <span className="text-rose-400 font-semibold">{v.field}</span>: [{v.rule}] &mdash;{' '}
-                  <span className="text-slate-300 font-sans">{v.detail}</span>
+          {lastRejectionResult.violations?.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {lastRejectionResult.violations.map((v: any, i: number) => (
+                <div key={i} style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '11px',
+                  padding: '5px 8px',
+                  background: 'var(--surface-0)',
+                  borderRadius: 'var(--r-sm)',
+                  border: '1px solid var(--surface-border)',
+                  color: 'var(--text-secondary)',
+                }}>
+                  <span style={{ color: 'var(--bad)', fontWeight: 600 }}>{v.field}</span> [{v.rule}] — {v.detail}
                 </div>
               ))}
             </div>
@@ -282,55 +212,70 @@ export const NetworkTruthPanel: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Real-time Network Request Audit Trail Log */}
-      <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs pb-1.5 border-b border-slate-800">
-          <span className="font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-            <Send className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Outbound Wire Audit History</span>
-          </span>
-          <span className="text-slate-500 font-mono text-[10px]">
-            {networkLogs.length} events logged
-          </span>
-        </div>
+      {/* Audit log disclosure */}
+      <details onToggle={e => setLogsOpen((e.target as HTMLDetailsElement).open)}>
+        <summary style={{
+          fontSize: '12px',
+          color: 'var(--text-tertiary)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 4,
+          cursor: 'pointer',
+          userSelect: 'none',
+          padding: '4px 0',
+        }}>
+          <ChevronDown size={12} style={{ transform: logsOpen ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 0.15s' }} />
+          Request history ({networkLogs.length})
+        </summary>
 
-        <div className="space-y-1.5 max-h-48 overflow-y-auto font-mono text-[11px]">
-          {networkLogs.length === 0 ? (
-            <div className="text-slate-500 py-3 text-center text-xs">
-              No network requests sent yet. Run the pipeline to view real-time wire logs.
-            </div>
-          ) : (
-            networkLogs.map(log => (
-              <div
-                key={log.id}
-                className="flex items-center justify-between p-2 rounded bg-slate-900/70 border border-slate-800/80 hover:bg-slate-900 transition"
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                      log.status === 'SUCCESS'
-                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-                        : log.status === 'REJECTED'
-                        ? 'bg-rose-950 text-rose-400 border border-rose-800'
-                        : 'bg-amber-950 text-amber-400 border border-amber-800'
-                    }`}
-                  >
-                    {log.httpStatus || log.status}
-                  </span>
-                  <span className="text-slate-200 font-semibold">{log.endpoint}</span>
-                  <span className="text-slate-500 text-[10px]">({log.mode})</span>
-                </div>
-                <div className="flex items-center gap-3 text-[10px] text-slate-400">
-                  <span>
-                    Payload: <strong className="text-slate-200">{log.transmittedBytes} B</strong>
-                  </span>
-                  <span>{log.timestamp}</span>
-                </div>
+        {logsOpen && (
+          <div style={{ marginTop: 10 }}>
+            {networkLogs.length === 0 ? (
+              <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', margin: 0, padding: '8px 0' }}>
+                No requests yet.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 200, overflowY: 'auto' }}>
+                {networkLogs.map(log => (
+                  <div key={log.id} style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '6px 10px',
+                    borderRadius: 'var(--r-sm)',
+                    background: 'var(--surface-1)',
+                    border: '1px solid var(--surface-border)',
+                    fontSize: '11px',
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{
+                        padding: '1px 6px',
+                        borderRadius: 3,
+                        fontWeight: 700,
+                        fontSize: '10px',
+                        background: log.status === 'SUCCESS' ? 'var(--ok-bg)'
+                          : log.status === 'REJECTED' ? 'var(--bad-bg)'
+                          : 'var(--warn-bg)',
+                        color: log.status === 'SUCCESS' ? 'var(--ok)'
+                          : log.status === 'REJECTED' ? 'var(--bad)'
+                          : 'var(--warn)',
+                      }}>
+                        {log.httpStatus ?? log.status}
+                      </span>
+                      <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
+                        {log.endpoint}
+                      </span>
+                    </div>
+                    <span style={{ color: 'var(--text-tertiary)' }}>
+                      {log.transmittedBytes}B · {log.timestamp}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))
-          )}
-        </div>
-      </div>
+            )}
+          </div>
+        )}
+      </details>
     </div>
   );
 };

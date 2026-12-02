@@ -1,18 +1,4 @@
 import React, { useState } from 'react';
-import {
-  ShieldCheck,
-  Cpu,
-  Cloud,
-  Layers,
-  ArrowRight,
-  Filter,
-  Key,
-  Shield,
-  EyeOff,
-  Sparkles,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
 import { ExecutionTarget, TaskDecision, TransformationTechnique } from '../core/types';
 
 interface Props {
@@ -20,266 +6,174 @@ interface Props {
   mode: 'DATASHADOW' | 'TRADITIONAL';
 }
 
+function ExecutionPill({ target, mode }: { target: ExecutionTarget; mode: 'DATASHADOW' | 'TRADITIONAL' }) {
+  if (mode === 'TRADITIONAL') {
+    return <span className="pill pill-bad">Remote (raw)</span>;
+  }
+  if (target === 'LOCAL')  return <span className="pill pill-local">On device</span>;
+  if (target === 'HYBRID') return <span className="pill pill-hybrid">Hybrid</span>;
+  return <span className="pill pill-remote">Remote</span>;
+}
+
+function techniqueFriendly(t: TransformationTechnique, transformedSample: string, mode: 'DATASHADOW' | 'TRADITIONAL'): string {
+  if (mode === 'TRADITIONAL') return 'Sent as-is';
+  switch (t) {
+    case 'STAYED_LOCAL': return 'Stayed on your device';
+    case 'GENERALIZED':  return `Generalised to ${transformedSample}`;
+    case 'HASHED':       return 'Hashed';
+    case 'AGGREGATED':   return 'Aggregated into risk score';
+    case 'NOISED':       return 'Noised (Laplace)';
+    case 'DROPPED':      return 'Not sent';
+    default:             return t;
+  }
+}
+
+function techniqueColor(t: TransformationTechnique, mode: string): string {
+  if (mode === 'TRADITIONAL') return 'var(--bad)';
+  switch (t) {
+    case 'STAYED_LOCAL': return 'var(--ok)';
+    case 'GENERALIZED':  return 'var(--accent)';
+    case 'HASHED':       return 'var(--accent)';
+    case 'AGGREGATED':   return 'var(--accent)';
+    case 'NOISED':       return 'var(--warn)';
+    case 'DROPPED':      return 'var(--text-tertiary)';
+    default:             return 'var(--text-secondary)';
+  }
+}
+
 export const DataJourneyPanel: React.FC<Props> = ({ decisions, mode }) => {
-  const [selectedTaskId, setSelectedTaskId] = useState<string>('all');
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(decisions[0]?.taskId || '');
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
-  const filteredDecisions =
-    selectedTaskId === 'all'
-      ? decisions
-      : decisions.filter(d => d.taskId === selectedTaskId);
-
-  // Technique badge renderer
-  const renderTechniqueBadge = (technique: TransformationTechnique) => {
-    switch (technique) {
-      case 'STAYED_LOCAL':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <Cpu className="w-3 h-3" />
-            STAYED LOCAL
-          </span>
-        );
-      case 'GENERALIZED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-            <Filter className="w-3 h-3" />
-            GENERALIZED
-          </span>
-        );
-      case 'HASHED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
-            <Key className="w-3 h-3" />
-            SALTED HASH
-          </span>
-        );
-      case 'AGGREGATED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-            <Layers className="w-3 h-3" />
-            AGGREGATED
-          </span>
-        );
-      case 'NOISED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            <Sparkles className="w-3 h-3" />
-            LAPLACE NOISED
-          </span>
-        );
-      case 'DROPPED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
-            <EyeOff className="w-3 h-3" />
-            DROPPED (EXCLUDED)
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
-
-  const renderTargetBadge = (target: ExecutionTarget) => {
-    if (mode === 'TRADITIONAL') {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">
-          <Cloud className="w-3.5 h-3.5" />
-          REMOTE (RAW UNSECURED)
-        </span>
-      );
-    }
-
-    if (target === 'LOCAL') {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-          <Cpu className="w-3.5 h-3.5" />
-          LOCAL (100% IN-BROWSER)
-        </span>
-      );
-    }
-
-    if (target === 'HYBRID') {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-          <Layers className="w-3.5 h-3.5" />
-          HYBRID (MINIMIZED REMOTE)
-        </span>
-      );
-    }
-
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">
-        <Cloud className="w-3.5 h-3.5" />
-        REMOTE
-      </span>
-    );
-  };
+  const selected = decisions.find(d => d.taskId === selectedTaskId) ?? decisions[0];
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-              <Layers className="w-5 h-5 text-cyan-400" />
-              <span>The Data Journey Panel</span>
-            </h2>
-            <span className="text-[10px] bg-cyan-950 text-cyan-400 px-2 py-0.5 rounded font-mono font-bold border border-cyan-800">
-              AUDIT TRAIL
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Real-time execution decisions, sensitivity mapping, and data minimization techniques.
-          </p>
-        </div>
-
-        {/* Task filter tabs */}
-        <div className="flex flex-wrap gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-          <button
-            onClick={() => setSelectedTaskId('all')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-              selectedTaskId === 'all'
-                ? 'bg-slate-800 text-cyan-300 font-bold'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            All Tasks ({decisions.length})
-          </button>
-          {decisions.map(d => (
-            <button
-              key={d.taskId}
-              onClick={() => setSelectedTaskId(d.taskId)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition truncate max-w-[130px] ${
-                selectedTaskId === d.taskId
-                  ? 'bg-slate-800 text-cyan-300 font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {d.taskName.split('&')[0].trim()}
-            </button>
-          ))}
-        </div>
+    <div className="panel" style={{ padding: 20 }}>
+      <div style={{ marginBottom: 16 }}>
+        <h2 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+          What happened to your data
+        </h2>
+        <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', margin: '3px 0 0' }}>
+          For each computation, see which fields were processed locally and what was (or wasn't) sent.
+        </p>
       </div>
 
-      {/* Task Cards */}
-      <div className="space-y-4">
-        {filteredDecisions.map(decision => (
-          <div
-            key={decision.taskId}
-            className="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4 space-y-3 transition hover:border-slate-700"
+      {/* Vertical task list */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 16 }}>
+        {decisions.map(d => (
+          <button
+            key={d.taskId}
+            onClick={() => setSelectedTaskId(d.taskId)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '8px 10px',
+              borderRadius: 'var(--r-md)',
+              border: '1px solid',
+              borderColor: d.taskId === selectedTaskId ? 'var(--accent)' : 'transparent',
+              background: d.taskId === selectedTaskId ? 'var(--accent-light)' : 'transparent',
+              cursor: 'pointer',
+              textAlign: 'left',
+              fontFamily: 'var(--font-body)',
+              transition: 'all 0.1s',
+            }}
           >
-            {/* Task Banner */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-800/70">
-              <div>
-                <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                  <span>{decision.taskName}</span>
-                </h3>
-                <span className="text-[11px] text-slate-400 font-mono">
-                  TaskId: {decision.taskId} &bull; Inputs: [{decision.requiredFields.join(', ')}]
-                </span>
-              </div>
-              <div>{renderTargetBadge(decision.target)}</div>
-            </div>
-
-            {/* Human-Readable Explanation Box */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-lg p-3 text-xs flex items-start gap-2.5">
-              <div className="p-1.5 bg-cyan-500/10 text-cyan-400 rounded mt-0.5">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-              <div className="flex-1">
-                <span className="font-semibold text-slate-200 block mb-0.5">
-                  Automated Decision Engine Rationale:
-                </span>
-                <p className="text-slate-400 leading-relaxed">
-                  {mode === 'TRADITIONAL'
-                    ? 'TRADITIONAL ARCHITECTURE: All raw fields, sensitive diagnosis flags, and direct identifiers are sent unencrypted to backend server without client-side minimization.'
-                    : decision.reason}
-                </p>
-              </div>
-            </div>
-
-            {/* Field Transformation Table */}
-            <div className="overflow-x-auto rounded-lg border border-slate-800/80">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-900/90 text-[11px] text-slate-400 uppercase font-semibold border-b border-slate-800">
-                  <tr>
-                    <th className="py-2 px-3">Field</th>
-                    <th className="py-2 px-3">Sensitivity</th>
-                    <th className="py-2 px-3">What Happened</th>
-                    <th className="py-2 px-3">Transmitted Value</th>
-                    <th className="py-2 px-3">Zero-Trust Rationale</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono">
-                  {decision.transformations.map((t, idx) => {
-                    const isTraditional = mode === 'TRADITIONAL';
-                    const displayTechnique = isTraditional ? 'UNMODIFIED' : t.technique;
-                    const displayTransmitted = isTraditional
-                      ? t.originalSample
-                      : t.transformedSample;
-
-                    return (
-                      <tr key={idx} className="hover:bg-slate-900/50 transition">
-                        {/* Field */}
-                        <td className="py-2 px-3 font-semibold text-slate-200">{t.fieldName}</td>
-
-                        {/* Sensitivity */}
-                        <td className="py-2 px-3">
-                          <span
-                            className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                              t.sensitivity === 'HIGHLY_SENSITIVE'
-                                ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                                : t.sensitivity === 'SENSITIVE'
-                                ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                                : 'bg-sky-950 text-sky-300 border border-sky-800'
-                            }`}
-                          >
-                            {t.sensitivity}
-                          </span>
-                        </td>
-
-                        {/* What happened */}
-                        <td className="py-2 px-3">
-                          {isTraditional ? (
-                            <span className="text-[10px] text-rose-400 font-bold bg-rose-950/80 px-2 py-0.5 rounded border border-rose-800">
-                              SENT RAW
-                            </span>
-                          ) : (
-                            renderTechniqueBadge(t.technique)
-                          )}
-                        </td>
-
-                        {/* Transmitted Value */}
-                        <td className="py-2 px-3">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[11px] ${
-                              isTraditional
-                                ? 'text-rose-300 bg-rose-950/60 border border-rose-900'
-                                : displayTransmitted.includes('DROPPED') ||
-                                  displayTransmitted.includes('KEPT')
-                                ? 'text-slate-500 italic bg-slate-900'
-                                : 'text-emerald-400 bg-emerald-950/60 border border-emerald-900'
-                            }`}
-                          >
-                            {displayTransmitted}
-                          </span>
-                        </td>
-
-                        {/* Rationale */}
-                        <td className="py-2 px-3 font-sans text-slate-400 text-[11px]">
-                          {isTraditional
-                            ? 'Transmitted raw without transformation (Insecure traditional architecture)'
-                            : t.explanation}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+            <span style={{
+              fontSize: '13px',
+              fontWeight: d.taskId === selectedTaskId ? 600 : 400,
+              color: d.taskId === selectedTaskId ? 'var(--accent)' : 'var(--text-secondary)',
+            }}>
+              {d.taskName}
+            </span>
+            <ExecutionPill target={d.target} mode={mode} />
+          </button>
         ))}
       </div>
+
+      {selected && (
+        <div>
+          <div style={{ height: 1, background: 'var(--surface-border)', marginBottom: 14 }} />
+
+          {/* Why it ran here — one sentence */}
+          <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 14px', lineHeight: 1.6 }}>
+            <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Why this ran on your device: </strong>
+            {mode === 'TRADITIONAL'
+              ? 'Traditional architecture — all raw fields are sent to the server without any minimisation.'
+              : selected.reason}
+          </p>
+
+          {/* Field transformation table */}
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Sensitivity</th>
+                <th>What happened</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selected.transformations.map((t, i) => {
+                const friendly = techniqueFriendly(t.technique, t.transformedSample, mode);
+                return (
+                  <tr key={i}>
+                    <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)', fontSize: '12px' }}>
+                      {t.fieldName}
+                    </td>
+                    <td>
+                      <span style={{
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        color: t.sensitivity === 'HIGHLY_SENSITIVE' ? 'var(--s-high)'
+                             : t.sensitivity === 'SENSITIVE' ? 'var(--s-sensitive)'
+                             : t.sensitivity === 'PERSONAL' ? 'var(--s-personal)'
+                             : 'var(--s-public)',
+                      }}>
+                        {t.sensitivity === 'HIGHLY_SENSITIVE' ? 'High risk'
+                          : t.sensitivity === 'SENSITIVE' ? 'Sensitive'
+                          : t.sensitivity === 'PERSONAL' ? 'Personal'
+                          : 'Public'}
+                      </span>
+                    </td>
+                    <td style={{ color: techniqueColor(t.technique, mode), fontWeight: 500, fontSize: '12px' }}>
+                      {friendly}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          {/* Developer details disclosure */}
+          <details style={{ marginTop: 12 }} onToggle={e => setDetailsOpen((e.target as HTMLDetailsElement).open)}>
+            <summary style={{
+              fontSize: '12px',
+              color: 'var(--text-tertiary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: '4px 0',
+              userSelect: 'none',
+            }}>
+              Developer details
+            </summary>
+            <div style={{
+              marginTop: 8,
+              padding: 10,
+              background: 'var(--surface-1)',
+              borderRadius: 'var(--r-md)',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '11px',
+              color: 'var(--text-secondary)',
+              lineHeight: 1.7,
+            }}>
+              <div>taskId: {selected.taskId}</div>
+              <div>inputs: [{selected.requiredFields.join(', ')}]</div>
+              <div>offlineCapable: {String(selected.offlineCapable)}</div>
+            </div>
+          </details>
+        </div>
+      )}
     </div>
   );
 };
