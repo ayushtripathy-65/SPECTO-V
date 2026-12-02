@@ -5,6 +5,12 @@ import { fileURLToPath } from 'url';
 import { validateMinimizedPayload } from './validator';
 import { computePopulationBenchmark, SYNTHETIC_POPULATION } from './syntheticData';
 import { authRouter } from './auth';
+import { deriveServerBlindIndex } from './hmac';
+import {
+  getPrivacyBudgetState,
+  recordPrivacyQuery,
+  resetPrivacyBudget,
+} from './privacyBudget';
 import {
   MinimizedBenchmarkPayload,
   MinimizedPremiumPayload,
@@ -72,11 +78,15 @@ app.post('/api/benchmark', (req: Request, res: Response) => {
 
   // Safe: proceed with population benchmark calculation
   const benchmarkResult = computePopulationBenchmark(payload as MinimizedBenchmarkPayload);
+  const privacyBudget = recordPrivacyQuery(
+    typeof payload.epsilon === 'number' ? payload.epsilon : 1.0
+  );
 
   res.json({
     status: 'SUCCESS',
     data: benchmarkResult,
     dataIntegrity: 'MINIMIZED_ZERO_TRUST_COMPLIANT',
+    privacyBudget,
   });
 });
 
@@ -161,6 +171,29 @@ app.post('/api/traditional-submit', (req: Request, res: Response) => {
     receivedFieldCount: rawKeys.length,
     receivedFields: rawKeys,
     serverProcessedAt: new Date().toISOString(),
+  });
+});
+
+// Differential Privacy Budget status & reset endpoints
+app.get('/api/privacy', (_req: Request, res: Response) => {
+  res.json(getPrivacyBudgetState());
+});
+
+app.post('/api/privacy/reset', (_req: Request, res: Response) => {
+  res.json(resetPrivacyBudget());
+});
+
+// Server-side HMAC-SHA256 blind index derivation (key never ships to browser)
+app.post('/api/blind-index', (req: Request, res: Response) => {
+  const { identifier, namespace } = req.body || {};
+  if (!identifier || typeof identifier !== 'string') {
+    return res.status(400).json({ error: 'identifier string is required' });
+  }
+  const blindIndex = deriveServerBlindIndex(identifier, namespace || 'user');
+  return res.json({
+    blindIndex,
+    algorithm: 'HMAC-SHA256',
+    note: 'Derived server-side with a secret key that never ships to the browser; input is not stored.',
   });
 });
 

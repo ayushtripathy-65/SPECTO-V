@@ -40,6 +40,8 @@ export const Navbar: React.FC<Props> = ({
   const navLinks = [
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/history', label: 'History' },
+    { to: '/threat-model', label: 'Threat Model' },
+    { to: '/benchmarks', label: 'Benchmarks' },
     { to: '/profile', label: 'Profile' },
   ];
 

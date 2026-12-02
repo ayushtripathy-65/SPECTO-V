@@ -1,10 +1,24 @@
 import React from 'react';
+import { RotateCcw } from 'lucide-react';
+
+export interface ServerPrivacyBudget {
+  defaultEpsilon: number;
+  totalBudget: number;
+  spentBudget: number;
+  remainingBudget: number;
+  queryCount: number;
+  lastEpsilon: number;
+  laplaceSensitivity: number;
+  scaleFormula: string;
+}
 
 interface Props {
   epsilon: number;
   onChange: (val: number) => void;
   noisedValue?: number;
   rawScore?: number;
+  privacyBudget?: ServerPrivacyBudget | null;
+  onResetBudget?: () => void;
 }
 
 export const PrivacyBudgetControl: React.FC<Props> = ({
@@ -12,13 +26,14 @@ export const PrivacyBudgetControl: React.FC<Props> = ({
   onChange,
   noisedValue,
   rawScore = 35,
+  privacyBudget,
+  onResetBudget,
 }) => {
   const scale = Math.round((10 / epsilon) * 10) / 10;
   const privacyLabel = epsilon < 0.8 ? 'High privacy' : epsilon < 1.8 ? 'Balanced' : 'High precision';
   const sent = noisedValue ?? rawScore;
   const delta = Math.round((sent - rawScore) * 10) / 10;
   const deltaLabel = delta > 0 ? `+${delta}` : `${delta}`;
-  // Visual width of noise spread (0.2 -> 100%, 3.0 -> ~10%)
   const spreadPercent = Math.min(100, Math.max(10, Math.round((scale / 50) * 100)));
 
   return (
@@ -28,7 +43,7 @@ export const PrivacyBudgetControl: React.FC<Props> = ({
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
         <div style={{ flex: '1 1 320px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
             <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
               Differential privacy noise (ε = {epsilon.toFixed(1)})
             </span>
@@ -43,7 +58,35 @@ export const PrivacyBudgetControl: React.FC<Props> = ({
             }}>
               {privacyLabel}
             </span>
+            {privacyBudget && (
+              <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-tertiary)' }}>
+                · Queries: {privacyBudget.queryCount} · Budget left: {privacyBudget.remainingBudget.toFixed(1)} / {privacyBudget.totalBudget.toFixed(1)}
+              </span>
+            )}
+            {privacyBudget && onResetBudget && privacyBudget.queryCount > 0 && (
+              <button
+                onClick={onResetBudget}
+                title="Reset privacy budget"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 3,
+                  padding: '2px 7px',
+                  fontSize: '10px',
+                  color: 'var(--text-secondary)',
+                  background: 'var(--surface-1)',
+                  border: '1px solid var(--surface-border)',
+                  borderRadius: 'var(--r-sm)',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-body)',
+                }}
+              >
+                <RotateCcw size={10} />
+                Reset
+              </button>
+            )}
           </div>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>Strict (ε=0.2)</span>
             <input
@@ -57,9 +100,11 @@ export const PrivacyBudgetControl: React.FC<Props> = ({
             />
             <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>Relaxed (ε=3.0)</span>
           </div>
-          {/* Visual Laplace noise band */}
+
           <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: '10px', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>Noise spread</span>
+            <span style={{ fontSize: '10px', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
+              Laplace b = Δf/ε = {scale}
+            </span>
             <div style={{ flex: 1, height: 4, background: 'var(--surface-2)', borderRadius: 4, overflow: 'hidden' }}>
               <div
                 style={{

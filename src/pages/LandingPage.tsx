@@ -63,6 +63,18 @@ export const LandingPage: React.FC = () => {
           </Link>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Link
+              to="/threat-model"
+              style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)', textDecoration: 'none' }}
+            >
+              Threat model
+            </Link>
+            <Link
+              to="/benchmarks"
+              style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)', textDecoration: 'none' }}
+            >
+              Benchmarks
+            </Link>
             <button
               onClick={toggleDarkMode}
               style={{
@@ -278,6 +290,28 @@ export const LandingPage: React.FC = () => {
               }}
             >
               POST /api/benchmark → &#123; ageBand: &quot;25-30&quot;, incomeBand, noisedHealthIndex &#125;
+            </div>
+          </div>
+        </section>
+
+        {/* Benchmark highlights */}
+        <section style={{ marginBottom: 32 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+            <div className="panel" style={{ padding: 16 }}>
+              <div style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--ok)' }}>&lt; 1 ms</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: 2 }}>Local Web Worker scoring</div>
+            </div>
+            <div className="panel" style={{ padding: 16 }}>
+              <div style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--ok)' }}>0 / 14</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: 2 }}>Raw PII fields sent to server</div>
+            </div>
+            <div className="panel" style={{ padding: 16 }}>
+              <div style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent)' }}>~60–85%</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: 2 }}>Smaller network payload</div>
+            </div>
+            <div className="panel" style={{ padding: 16 }}>
+              <div style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--bad)' }}>HTTP 422</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: 2 }}>Zero-Trust PII rejection guard</div>
             </div>
           </div>
         </section>

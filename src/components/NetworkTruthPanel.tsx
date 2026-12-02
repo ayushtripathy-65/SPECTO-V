@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle, Copy, Check, ChevronDown, ShieldAlert, X } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { AlertTriangle, CheckCircle, Copy, Check, ChevronDown, ShieldAlert, X, Activity, Download } from 'lucide-react';
 import { NetworkLogEntry } from '../core/types';
 
 interface Props {
@@ -42,6 +42,8 @@ export const NetworkTruthPanel: React.FC<Props> = ({
   onDismissRejection,
 }) => {
   const [logsOpen, setLogsOpen] = useState(false);
+  const [verifyMode, setVerifyMode] = useState(false);
+  const [showHarPreview, setShowHarPreview] = useState(false);
 
   const hasData = traditionalPayload && minimizedPayload && metrics;
   const sensitiveSent = mode === 'TRADITIONAL'
@@ -50,6 +52,49 @@ export const NetworkTruthPanel: React.FC<Props> = ({
 
   const rawFieldCount = traditionalPayload ? Object.keys(traditionalPayload).length : 0;
   const minFieldCount = minimizedPayload ? Object.keys(minimizedPayload).length : 0;
+
+  // Build HAR 1.2 preview from intercepted network logs
+  const harPreview = useMemo(() => {
+    return {
+      log: {
+        version: '1.2',
+        creator: { name: 'DataShadow Live Verifier', version: '1.0.0' },
+        entries: networkLogs.slice(0, 10).map(log => ({
+          startedDateTime: log.timestamp,
+          time: log.durationMs ?? 0,
+          request: {
+            method: 'POST',
+            url: log.endpoint,
+            bodySize: log.transmittedBytes,
+            postData: {
+              mimeType: 'application/json',
+              text: JSON.stringify(log.transmittedPayload),
+            },
+          },
+          response: {
+            status: log.httpStatus ?? 200,
+            statusText: log.status,
+          },
+          _datashadowAudit: {
+            naiveBytes: log.rawBytes,
+            actualBytes: log.transmittedBytes,
+            reductionPercent: log.bytesReducedPercent,
+            rawSensitiveFieldsExposed: log.rawSensitiveFieldsCount,
+          },
+        })),
+      },
+    };
+  }, [networkLogs]);
+
+  const handleDownloadHar = () => {
+    const blob = new Blob([JSON.stringify(harPreview, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `datashadow-verify-${Date.now()}.har.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="panel" style={{ padding: 20, transition: 'all 0.25s ease' }}>
@@ -63,11 +108,34 @@ export const NetworkTruthPanel: React.FC<Props> = ({
           </p>
         </div>
 
-        {hasData && (
-          <div style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-tertiary)' }}>
-            {metrics.rawBytes} B → {mode === 'DATASHADOW' ? metrics.minimizedBytes : metrics.rawBytes} B
-          </div>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {hasData && (
+            <div style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-tertiary)' }}>
+              {metrics.rawBytes} B → {mode === 'DATASHADOW' ? metrics.minimizedBytes : metrics.rawBytes} B
+            </div>
+          )}
+          <button
+            onClick={() => setVerifyMode(v => !v)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '5px 11px',
+              fontSize: '12px',
+              fontWeight: 600,
+              borderRadius: 'var(--r-md)',
+              border: '1px solid',
+              borderColor: verifyMode ? 'var(--accent)' : 'var(--surface-border)',
+              background: verifyMode ? 'var(--accent-light)' : 'var(--surface-1)',
+              color: verifyMode ? 'var(--accent)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              fontFamily: 'var(--font-body)',
+            }}
+          >
+            <Activity size={13} />
+            {verifyMode ? 'Verify: ON' : 'Verify'}
+          </button>
+        </div>
       </div>
 
       {/* Key result banner */}
@@ -117,28 +185,159 @@ export const NetworkTruthPanel: React.FC<Props> = ({
               </div>
               <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: 2 }}>
                 {mode === 'DATASHADOW'
-                  ? `Payload reduced by ${metrics?.bytesReducedPercent ?? 0}% · Only anonymized bands and Laplace-noised features sent`
+                  ? `Payload reduced by ${metrics?.bytesReducedPercent ?? 0}% (${metrics.rawBytes} B → ${metrics.minimizedBytes} B) · Ephemeral token + anonymized bands only`
                   : 'Traditional mode active — raw national ID, email, phone, income, and unredacted notes transmitted'}
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span
+          <span
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '12px',
+              fontWeight: 700,
+              padding: '4px 10px',
+              borderRadius: 'var(--r-pill)',
+              background: 'var(--surface-0)',
+              color: mode === 'DATASHADOW' ? 'var(--ok)' : 'var(--bad)',
+              border: '1px solid var(--surface-border)',
+            }}
+          >
+            {mode === 'DATASHADOW' ? `-${metrics?.bytesReducedPercent ?? 0}% bytes` : '0% minimized'}
+          </span>
+        </div>
+      )}
+
+      {/* Live Verification Inspector (when Verify toggle is ON) */}
+      {verifyMode && (
+        <div
+          className="reveal-anim"
+          style={{
+            padding: '14px 16px',
+            borderRadius: 'var(--r-lg)',
+            background: 'var(--surface-1)',
+            border: '1.5px solid var(--accent)',
+            marginBottom: 16,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Activity size={14} />
+                Live Network Verification Inspector
+              </div>
+              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: 2 }}>
+                Intercepting every outgoing API call. Confirm in DevTools → Network tab or export the HAR audit below.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                onClick={() => setShowHarPreview(v => !v)}
+                style={{
+                  padding: '5px 10px',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                  background: 'var(--surface-0)',
+                  border: '1px solid var(--surface-border)',
+                  borderRadius: 'var(--r-sm)',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-body)',
+                }}
+              >
+                {showHarPreview ? 'Hide HAR preview' : 'Preview HAR JSON'}
+              </button>
+              <button
+                onClick={handleDownloadHar}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '5px 10px',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: 'var(--text-inverse)',
+                  background: 'var(--accent)',
+                  border: 'none',
+                  borderRadius: 'var(--r-sm)',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-body)',
+                }}
+              >
+                <Download size={11} />
+                Export HAR
+              </button>
+            </div>
+          </div>
+
+          {networkLogs.length === 0 ? (
+            <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', padding: '8px 0' }}>
+              No intercepted requests yet. Click &quot;Run pre-check&quot; to inspect wire payloads.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 190, overflowY: 'auto' }}>
+              {networkLogs.slice(0, 6).map(log => (
+                <div
+                  key={log.id}
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 'var(--r-md)',
+                    background: 'var(--surface-0)',
+                    border: '1px solid var(--surface-border)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    fontSize: '11px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--accent)' }}>POST</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>{log.endpoint}</span>
+                    <span style={{
+                      padding: '1px 6px',
+                      borderRadius: 3,
+                      fontWeight: 700,
+                      fontSize: '10px',
+                      background: log.status === 'SUCCESS' ? 'var(--ok-bg)' : log.status === 'REJECTED' ? 'var(--bad-bg)' : 'var(--warn-bg)',
+                      color: log.status === 'SUCCESS' ? 'var(--ok)' : log.status === 'REJECTED' ? 'var(--bad)' : 'var(--warn)',
+                    }}>
+                      {log.httpStatus ?? log.status}
+                    </span>
+                  </div>
+                  <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
+                    Naive: {log.rawBytes} B → Sent: {log.transmittedBytes} B (
+                    <strong style={{ color: log.bytesReducedPercent > 0 ? 'var(--ok)' : 'var(--bad)' }}>
+                      -{log.bytesReducedPercent}%
+                    </strong>
+                    ) · Exposed PII: {log.rawSensitiveFieldsCount}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {showHarPreview && (
+            <pre
               style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '12px',
-                fontWeight: 700,
-                padding: '4px 10px',
-                borderRadius: 'var(--r-pill)',
+                marginTop: 10,
+                marginBottom: 0,
+                padding: '10px 12px',
+                borderRadius: 'var(--r-md)',
                 background: 'var(--surface-0)',
-                color: mode === 'DATASHADOW' ? 'var(--ok)' : 'var(--bad)',
                 border: '1px solid var(--surface-border)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '10px',
+                color: 'var(--text-secondary)',
+                maxHeight: 180,
+                overflow: 'auto',
               }}
             >
-              {mode === 'DATASHADOW' ? `-${metrics?.bytesReducedPercent ?? 0}% bytes` : '0% minimized'}
-            </span>
-          </div>
+              {JSON.stringify(harPreview, null, 2)}
+            </pre>
+          )}
         </div>
       )}
 
@@ -218,7 +417,7 @@ export const NetworkTruthPanel: React.FC<Props> = ({
               </span>
               {rawFieldCount > 0 && (
                 <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--bad)', opacity: 0.9 }}>
-                  ({rawFieldCount} raw fields)
+                  ({rawFieldCount} raw fields · {metrics?.rawBytes ?? 0} B)
                 </span>
               )}
             </div>
@@ -266,7 +465,7 @@ export const NetworkTruthPanel: React.FC<Props> = ({
               </span>
               {minFieldCount > 0 && (
                 <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--ok)', opacity: 0.9 }}>
-                  ({minFieldCount} minimized · 0 PII)
+                  ({minFieldCount} minimized · {metrics?.minimizedBytes ?? 0} B)
                 </span>
               )}
             </div>

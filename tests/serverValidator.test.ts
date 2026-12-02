@@ -87,6 +87,27 @@ describe('Server Zero-Trust Defense Layer', () => {
       expect(result.isValid).toBe(true);
       expect(result.violations.length).toBe(0);
     });
+
+    it('rejects tampered out-of-range health indices or inconsistent smoker bands', () => {
+      const tampered = {
+        clientSaltedHash: 'ephem_abc123',
+        noisedAggregatedHealthIndex: 185,
+        epsilon: 0.01,
+      };
+      const r1 = validateMinimizedPayload(tampered);
+      expect(r1.isValid).toBe(false);
+      expect(r1.violations.some(v => v.rule === 'IMPLAUSIBLE_METRIC_RANGE')).toBe(true);
+      expect(r1.violations.some(v => v.rule === 'IMPLAUSIBLE_PRIVACY_BUDGET')).toBe(true);
+
+      const inconsistent = {
+        clientSaltedHash: 'ephem_abc123',
+        healthTier: 'LOW_RISK',
+        isSmokerGeneral: true,
+      };
+      const r2 = validateMinimizedPayload(inconsistent);
+      expect(r2.isValid).toBe(false);
+      expect(r2.violations.some(v => v.rule === 'INCONSISTENT_BAND_CLAIM')).toBe(true);
+    });
   });
 
   describe('Synthetic Population Dataset & Benchmark Engine', () => {

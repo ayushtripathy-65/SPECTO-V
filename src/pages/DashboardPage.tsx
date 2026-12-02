@@ -5,7 +5,7 @@ import { FormPanel } from '../components/FormPanel';
 import { DataJourneyPanel } from '../components/DataJourneyPanel';
 import { NetworkTruthPanel } from '../components/NetworkTruthPanel';
 import { ResultsCard } from '../components/ResultsCard';
-import { PrivacyBudgetControl } from '../components/PrivacyBudgetControl';
+import { PrivacyBudgetControl, ServerPrivacyBudget } from '../components/PrivacyBudgetControl';
 import { SAMPLE_PROFILES, PresetProfile } from '../mock/sampleUsers';
 import { useComputeWorker } from '../hooks/useComputeWorker';
 import { useNetworkQueue, QueuedRequest } from '../hooks/useNetworkQueue';
@@ -66,6 +66,7 @@ export const DashboardPage: React.FC = () => {
   const [reconstructed, setReconstructed] = useState<ReconstructedResults | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [demoStep, setDemoStep] = useState<number | null>(null);
+  const [privacyBudget, setPrivacyBudget] = useState<ServerPrivacyBudget | null>(null);
 
   const hasAutoRunRef = useRef(false);
   const toastTimerRef = useRef<number | null>(null);
@@ -101,6 +102,24 @@ export const DashboardPage: React.FC = () => {
 
   useEffect(() => { runPipeline(formData, effectiveOnline, epsilon); },
     [formData, effectiveOnline, epsilon, runPipeline]);
+
+  useEffect(() => {
+    fetch('/api/privacy')
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => { if (data) setPrivacyBudget(data); })
+      .catch(() => {});
+  }, []);
+
+  const handleResetPrivacyBudget = useCallback(async () => {
+    try {
+      const res = await fetch('/api/privacy/reset', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setPrivacyBudget(data);
+        showToast('Differential privacy budget reset', 'info');
+      }
+    } catch { /* ignore */ }
+  }, [showToast]);
 
   const classifications = pipelineOutput?.classifications || classifyAllFields(formData);
   const notesScan      = pipelineOutput?.notesScan      || scanAndRedactText(formData.additionalNotes);
@@ -169,6 +188,7 @@ export const DashboardPage: React.FC = () => {
         const bData = await bRes.json();
         const duration = Math.round(performance.now() - start);
         if (bRes.ok && bData.data) setBenchmarkResponse(bData.data);
+        if (bRes.ok && bData.privacyBudget) setPrivacyBudget(bData.privacyBudget);
 
         const pRes = await fetch('/api/insurance-premium', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(premiumPayload) });
         const pData = await pRes.json();
@@ -464,6 +484,8 @@ export const DashboardPage: React.FC = () => {
           onChange={setEpsilon}
           noisedValue={pipelineOutput?.benchmarkPayload?.noisedAggregatedHealthIndex}
           rawScore={localResults?.healthRiskIndex}
+          privacyBudget={privacyBudget}
+          onResetBudget={handleResetPrivacyBudget}
         />
 
         {/* Form + Journey side by side */}

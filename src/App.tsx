@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { HistoryProvider } from './context/HistoryContext';
@@ -10,6 +10,63 @@ import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { HistoryPage } from './pages/HistoryPage';
+import { ThreatModelPage } from './pages/ThreatModelPage';
+import { BenchmarksPage } from './pages/BenchmarksPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+
+const ROUTE_META: Record<string, { title: string; description: string }> = {
+  '/': {
+    title: 'DataShadow — Zero-Trust Personal Data Architecture',
+    description: 'Compute locally in Web Workers first. Send only anonymized bands and Laplace-noised features.',
+  },
+  '/login': {
+    title: 'Sign In — DataShadow',
+    description: 'Sign in to access the DataShadow zero-trust pre-check dashboard.',
+  },
+  '/register': {
+    title: 'Create Account — DataShadow',
+    description: 'Register for a DataShadow account.',
+  },
+  '/dashboard': {
+    title: 'Dashboard — DataShadow Zero-Trust Pre-Check',
+    description: 'Live sensitivity classification, Web Worker local scoring, differential privacy, and network verification.',
+  },
+  '/history': {
+    title: 'Evaluation History — DataShadow',
+    description: 'Minimized, PII-free local evaluation history.',
+  },
+  '/profile': {
+    title: 'Account Profile — DataShadow',
+    description: 'Manage your DataShadow session and theme preferences.',
+  },
+  '/threat-model': {
+    title: 'Threat Model & Trust Boundaries — DataShadow',
+    description: 'Adversaries, mitigations, and explicit trust boundaries of DataShadow.',
+  },
+  '/benchmarks': {
+    title: 'Performance & Payload Benchmarks — DataShadow',
+    description: 'Live local compute latency vs server round-trip and payload size reduction benchmarks.',
+  },
+};
+
+const RouteMetaManager: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const meta = ROUTE_META[pathname] ?? {
+      title: '404 Not Found — DataShadow',
+      description: 'Page not found.',
+    };
+    document.title = meta.title;
+    let descEl = document.querySelector('meta[name="description"]');
+    if (!descEl) {
+      descEl = document.createElement('meta');
+      descEl.setAttribute('name', 'description');
+      document.head.appendChild(descEl);
+    }
+    descEl.setAttribute('content', meta.description);
+  }, [pathname]);
+  return null;
+};
 
 export function App() {
   return (
@@ -17,10 +74,13 @@ export function App() {
       <AuthProvider>
         <HistoryProvider>
           <BrowserRouter>
+            <RouteMetaManager />
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/threat-model" element={<ThreatModelPage />} />
+              <Route path="/benchmarks" element={<BenchmarksPage />} />
               <Route
                 path="/dashboard"
                 element={
@@ -45,7 +105,7 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </BrowserRouter>
         </HistoryProvider>

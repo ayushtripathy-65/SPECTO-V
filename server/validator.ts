@@ -110,6 +110,48 @@ export function validateMinimizedPayload(
 
   checkObject(payload);
 
+  // 2. Client-Tamper Mitigation: Server-side plausibility & consistency bounds
+  // Note: Full anti-tamper requires client attestation or zero-knowledge proofs;
+  // these bounds reject gross metric manipulation (e.g. out-of-range scores/epsilons).
+  if (payload.noisedAggregatedHealthIndex !== undefined) {
+    const val = payload.noisedAggregatedHealthIndex;
+    if (typeof val !== 'number' || !Number.isFinite(val) || val < 0 || val > 100) {
+      violations.push({
+        field: 'noisedAggregatedHealthIndex',
+        rule: 'IMPLAUSIBLE_METRIC_RANGE',
+        detail: `Health risk index (${val}) must be a finite number between 0 and 100.`,
+      });
+    }
+  }
+
+  if (payload.epsilon !== undefined) {
+    const eps = payload.epsilon;
+    if (typeof eps !== 'number' || !Number.isFinite(eps) || eps < 0.1 || eps > 10.0) {
+      violations.push({
+        field: 'epsilon',
+        rule: 'IMPLAUSIBLE_PRIVACY_BUDGET',
+        detail: `Privacy budget ε (${eps}) must be between 0.1 and 10.0.`,
+      });
+    }
+  }
+
+  if (payload.healthTier !== undefined) {
+    const allowedTiers = ['LOW_RISK', 'MODERATE_RISK', 'ELEVATED_RISK', 'HIGH_RISK'];
+    if (!allowedTiers.includes(payload.healthTier)) {
+      violations.push({
+        field: 'healthTier',
+        rule: 'INVALID_HEALTH_TIER',
+        detail: `healthTier "${payload.healthTier}" is not a recognized risk band.`,
+      });
+    } else if (payload.isSmokerGeneral === true && payload.healthTier === 'LOW_RISK') {
+      violations.push({
+        field: 'healthTier',
+        rule: 'INCONSISTENT_BAND_CLAIM',
+        detail: `Claimed LOW_RISK tier is inconsistent with isSmokerGeneral=true (smoker baseline >= 50).`,
+      });
+    }
+  }
+
   return {
     isValid: violations.length === 0,
     violations,

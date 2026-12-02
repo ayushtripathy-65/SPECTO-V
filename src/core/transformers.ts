@@ -85,7 +85,26 @@ export async function createSaltedHash(value: string, salt: string = 'datashadow
 }
 
 /**
- * Synchronous salted hash for fast test execution
+ * Ephemeral Session Pseudonym (Client-Side)
+ * Generates a random non-linkable session identifier instead of hashing
+ * low-entropy PII (national IDs, phones) in the browser, because client-salted
+ * hashes of low-entropy values are brute-forceable offline.
+ * When server-side record matching is required, the server derives an
+ * HMAC-SHA256 blind index using a secret that never ships to the browser.
+ */
+export function createEphemeralSessionId(): string {
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    return `ephem_${hex}`;
+  }
+  return `ephem_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+}
+
+/**
+ * Synchronous salted hash (retained for unit test compatibility).
+ * Note: Do not use client-side salted hashes for low-entropy PII in production.
  */
 export function createSaltedHashSync(value: string, salt: string = 'datashadow_salt'): string {
   const combined = `${salt}:${value}`;
@@ -103,8 +122,13 @@ export function createSaltedHashSync(value: string, salt: string = 'datashadow_s
 
 /**
  * Laplace Differential Privacy Mechanism
- * Adds calibrated Laplace noise to a numeric query result.
- * scale b = sensitivity / epsilon
+ *
+ * Derivation of scale parameter b:
+ *   For a numeric query f(x) with L1-sensitivity Δf (here Δf = 10 on the 0-100
+ *   health risk index), sampling noise from Lap(0, b) with b = Δf / ε ensures
+ *   that for any two adjacent inputs differing by at most Δf, the ratio of
+ *   output densities is bounded by exp(ε), satisfying ε-differential privacy.
+ *   Default ε = 1.0 => b = 10 / 1.0 = 10.
  */
 export function sampleLaplaceNoise(sensitivity: number, epsilon: number): number {
   if (epsilon <= 0) return 0;

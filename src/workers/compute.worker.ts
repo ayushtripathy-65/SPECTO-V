@@ -10,7 +10,7 @@ import {
   bucketCreditTenure,
   bucketIncome,
   calculateAge,
-  createSaltedHashSync,
+  createEphemeralSessionId,
 } from '../core/transformers';
 import {
   LocalComputeResults,
@@ -90,11 +90,9 @@ self.onmessage = (event: MessageEvent<WorkerInMessage>) => {
         const incomeBracket = bucketIncome(formData.monthlyIncome);
         const creditLengthBucket = bucketCreditTenure(formData.creditHistoryYears);
 
-        // Salted hash of national ID + salt
-        const clientSaltedHash = createSaltedHashSync(
-          formData.nationalId || formData.email || 'anonymous_user',
-          'datashadow_salt_v1'
-        );
+        // Ephemeral non-linkable session token (replaces brute-forceable client-side PII hashing;
+        // server-side HMAC-SHA256 blind indexing is used if record matching is needed)
+        const clientSaltedHash = createEphemeralSessionId();
 
         // Aggregated health with Differential Privacy (Laplace noise)
         const aggregatedHealth = aggregateHealthFlags(

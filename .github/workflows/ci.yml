@@ -1,0 +1,40 @@
+name: DataShadow CI & Zero-Trust Smoke Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck and build
+        run: npm run build
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Zero-Trust API smoke test (POST raw PII -> expect HTTP 422)
+        run: |
+          npm start &
+          SERVER_PID=$!
+          sleep 3
+          STATUS=$(curl -s -o /tmp/resp.json -w "%{http_code}" -X POST http://localhost:3001/api/benchmark \
+            -H "Content-Type: application/json" \
+            -d '{"nationalId":"5421 8902 3341","email":"leak@example.com","monthlyIncome":9200}')
+          cat /tmp/resp.json
+          kill $SERVER_PID || true
+          test "$STATUS" = "422"
