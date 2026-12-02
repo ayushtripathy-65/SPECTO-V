@@ -1,12 +1,60 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Cpu, Sliders, WifiOff, Lock, ArrowRight, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { SAMPLE_PROFILES } from '../mock/sampleUsers';
+import { computeAllLocalFeatures } from '../core/localCompute';
+import {
+  addLaplaceNoise,
+  aggregateHealthFlags,
+  bucketAge,
+  bucketCreditTenure,
+  bucketIncome,
+  calculateAge,
+  createEphemeralSessionId,
+} from '../core/transformers';
+
+interface LiveMeasure {
+  rawBytes: number;
+  minimizedBytes: number;
+  bytesReducedPercent: number;
+}
 
 export const LandingPage: React.FC = () => {
   const { user } = useAuth();
   const { isDarkMode, toggleDarkMode } = useTheme();
+  const [liveMeasure, setLiveMeasure] = useState<LiveMeasure>(() => {
+    try {
+      const saved = localStorage.getItem('ds_last_verify_metrics');
+      if (saved) return JSON.parse(saved);
+    } catch { /* ignore */ }
+    const sample = SAMPLE_PROFILES[0].data;
+    const local = computeAllLocalFeatures(sample);
+    const agg = aggregateHealthFlags(sample.hasDiabetes, sample.hasHypertension, sample.isSmoker, local.bmiCategory);
+    const noised = addLaplaceNoise(agg.compositeScore, 10, 1.0, 0, 100);
+    const naivePayload = { ...sample, calculatedTimestamp: new Date().toISOString() };
+    const minimizedPayload = {
+      clientSaltedHash: createEphemeralSessionId(),
+      ageBucket: bucketAge(calculateAge(sample.dob)),
+      incomeBracket: bucketIncome(sample.monthlyIncome),
+      creditLengthBucket: bucketCreditTenure(sample.creditHistoryYears),
+      noisedAggregatedHealthIndex: noised.noisedValue,
+      epsilon: 1.0,
+      timestamp: new Date().toISOString(),
+    };
+    const rawBytes = new TextEncoder().encode(JSON.stringify(naivePayload)).length;
+    const minimizedBytes = new TextEncoder().encode(JSON.stringify(minimizedPayload)).length;
+    const bytesReducedPercent = Math.max(0, Math.round(((rawBytes - minimizedBytes) / rawBytes) * 1000) / 10);
+    return { rawBytes, minimizedBytes, bytesReducedPercent };
+  });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('ds_last_verify_metrics');
+      if (saved) setLiveMeasure(JSON.parse(saved));
+    } catch { /* ignore */ }
+  }, []);
 
   const features = [
     {
@@ -22,7 +70,7 @@ export const LandingPage: React.FC = () => {
     {
       icon: Sliders,
       title: 'Minimization & differential privacy',
-      desc: 'Only generalized bands, salted hashes, and Laplace-noised health indices leave your browser — backed by a server-side Zero-Trust validator.',
+      desc: 'Only generalized bands, server-verified HMAC blind indices, and Laplace-noised health indices leave your browser — backed by a server-side Zero-Trust validator.',
     },
     {
       icon: WifiOff,
@@ -74,6 +122,12 @@ export const LandingPage: React.FC = () => {
               style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)', textDecoration: 'none' }}
             >
               Benchmarks
+            </Link>
+            <Link
+              to="/demo"
+              style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)', textDecoration: 'none' }}
+            >
+              60s Demo
             </Link>
             <button
               onClick={toggleDarkMode}
@@ -276,8 +330,9 @@ export const LandingPage: React.FC = () => {
               </h2>
             </div>
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 12px' }}>
-              Web Workers compute your loan score, DTI, and BMI locally. Only generalized buckets, salted hashes, and
-              Laplace-noised indices reach the server—and the Express API rejects any accidental raw PII with HTTP 422.
+              Web Workers compute your loan score, DTI, and BMI locally. Only generalized buckets, server-verified HMAC
+              blind indices, and Laplace-noised indices reach the server—and the Express API rejects any accidental raw
+              PII with HTTP 422.
             </p>
             <div
               style={{
@@ -306,8 +361,12 @@ export const LandingPage: React.FC = () => {
               <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: 2 }}>Raw PII fields sent to server</div>
             </div>
             <div className="panel" style={{ padding: 16 }}>
-              <div style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent)' }}>~60–85%</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: 2 }}>Smaller network payload</div>
+              <div style={{ fontSize: '20px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent)' }}>
+                {liveMeasure.rawBytes} B → {liveMeasure.minimizedBytes} B
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: 2 }}>
+                {liveMeasure.bytesReducedPercent}% less exposed data
+              </div>
             </div>
             <div className="panel" style={{ padding: 16 }}>
               <div style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--bad)' }}>HTTP 422</div>

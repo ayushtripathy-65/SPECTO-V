@@ -63,6 +63,7 @@ export const Navbar: React.FC<Props> = ({
       }}
     >
       <div
+        className="nav-bar-inner"
         style={{
           maxWidth: 1280,
           margin: '0 auto',
@@ -103,7 +104,7 @@ export const Navbar: React.FC<Props> = ({
         </Link>
 
         {/* App navigation */}
-        <nav style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 8 }}>
+        <nav className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 8 }}>
           {navLinks.map(link => {
             const active = location.pathname === link.to;
             return (

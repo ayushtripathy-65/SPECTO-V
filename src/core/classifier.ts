@@ -185,7 +185,7 @@ export function classifyField(
       fieldName,
       level: 'PERSONAL',
       confidence: 0.92,
-      reason: 'Direct personal attribute; identifiers must be pseudonymized/salted if retained',
+      reason: 'Direct personal attribute; identifiers must use server-verified HMAC blind indices if retained',
       detectedPatterns: ['PERSONAL_NAME_RULE'],
     };
   }

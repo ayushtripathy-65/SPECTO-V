@@ -27,14 +27,10 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Zero-Trust API smoke test (POST raw PII -> expect HTTP 422)
+      - name: Zero-Trust API smoke test
         run: |
           npm start &
           SERVER_PID=$!
           sleep 3
-          STATUS=$(curl -s -o /tmp/resp.json -w "%{http_code}" -X POST http://localhost:3001/api/benchmark \
-            -H "Content-Type: application/json" \
-            -d '{"nationalId":"5421 8902 3341","email":"leak@example.com","monthlyIncome":9200}')
-          cat /tmp/resp.json
+          bash scripts/smoke-test.sh http://localhost:3001
           kill $SERVER_PID || true
-          test "$STATUS" = "422"

@@ -22,6 +22,7 @@ import { reconstructResults } from '../core/reconstructor';
 import { classifyAllFields, scanAndRedactText } from '../core/classifier';
 import { evaluateAllTasks } from '../core/decisionEngine';
 import { computeAllLocalFeatures } from '../core/localCompute';
+import { fetchWithColdStartRetry } from '../utils/fetchWithRetry';
 
 interface ToastState {
   message: string;
@@ -127,6 +128,21 @@ export const DashboardPage: React.FC = () => {
   const localResults   = pipelineOutput?.localResults   || computeAllLocalFeatures(formData);
 
   useEffect(() => {
+    if (pipelineOutput?.metrics) {
+      try {
+        localStorage.setItem(
+          'ds_last_verify_metrics',
+          JSON.stringify({
+            rawBytes: pipelineOutput.metrics.rawBytes,
+            minimizedBytes: pipelineOutput.metrics.minimizedBytes,
+            bytesReducedPercent: pipelineOutput.metrics.bytesReducedPercent,
+          })
+        );
+      } catch { /* ignore */ }
+    }
+  }, [pipelineOutput]);
+
+  useEffect(() => {
     if (localResults) {
       setReconstructed(reconstructResults(localResults, benchmarkResponse || undefined, premiumResponse || undefined, epsilon));
     }
@@ -184,13 +200,22 @@ export const DashboardPage: React.FC = () => {
       }
       try {
         const start = performance.now();
-        const bRes = await fetch('/api/benchmark', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(benchmarkPayload) });
+        const onColdRetry = () => showToast('Server is waking up on Render (cold start)… retrying', 'info');
+        const bRes = await fetchWithColdStartRetry(
+          '/api/benchmark',
+          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(benchmarkPayload) },
+          { onRetrying: onColdRetry }
+        );
         const bData = await bRes.json();
         const duration = Math.round(performance.now() - start);
         if (bRes.ok && bData.data) setBenchmarkResponse(bData.data);
         if (bRes.ok && bData.privacyBudget) setPrivacyBudget(bData.privacyBudget);
 
-        const pRes = await fetch('/api/insurance-premium', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(premiumPayload) });
+        const pRes = await fetchWithColdStartRetry(
+          '/api/insurance-premium',
+          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(premiumPayload) },
+          { onRetrying: onColdRetry }
+        );
         const pData = await pRes.json();
         if (pRes.ok && pData.data) setPremiumResponse(pData.data);
 
@@ -271,7 +296,7 @@ export const DashboardPage: React.FC = () => {
 
   const handleTriggerRejectionTest = useCallback(async () => {
     const dirtyPayload = {
-      clientSaltedHash: 'ds_test_probe_99',
+      clientSaltedHash: 'ephem_test_probe_99',
       nationalId: formData.nationalId || '4123 4567 8901',
       email: formData.email || 'victim@unencrypted.org',
       monthlyIncome: 12500,
@@ -489,7 +514,7 @@ export const DashboardPage: React.FC = () => {
         />
 
         {/* Form + Journey side by side */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 16 }}>
+        <div className="dashboard-split-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 16 }}>
           <FormPanel
             formData={formData}
             onChange={handleFormChange}

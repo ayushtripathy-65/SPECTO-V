@@ -205,6 +205,11 @@ app.get('/api/rejection-log', (req: Request, res: Response) => {
   });
 });
 
+// API 404 handler: ensure /api/* paths never fall through to SPA HTML
+app.all('/api/*', (_req: Request, res: Response) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
 // Serve built Vite frontend from dist/ in production
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

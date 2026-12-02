@@ -20,7 +20,7 @@ function techniqueFriendly(t: TransformationTechnique, transformedSample: string
   switch (t) {
     case 'STAYED_LOCAL': return 'Stayed on your device';
     case 'GENERALIZED':  return `Generalised to ${transformedSample}`;
-    case 'HASHED':       return 'Hashed';
+    case 'HASHED':       return 'Ephemeral token (HMAC-ready)';
     case 'AGGREGATED':   return 'Aggregated into risk score';
     case 'NOISED':       return 'Noised (Laplace)';
     case 'DROPPED':      return 'Not sent';

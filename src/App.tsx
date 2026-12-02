@@ -12,6 +12,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { HistoryPage } from './pages/HistoryPage';
 import { ThreatModelPage } from './pages/ThreatModelPage';
 import { BenchmarksPage } from './pages/BenchmarksPage';
+import { DemoPage } from './pages/DemoPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const ROUTE_META: Record<string, { title: string; description: string }> = {
@@ -47,6 +48,10 @@ const ROUTE_META: Record<string, { title: string; description: string }> = {
     title: 'Performance & Payload Benchmarks — DataShadow',
     description: 'Live local compute latency vs server round-trip and payload size reduction benchmarks.',
   },
+  '/demo': {
+    title: '60-Second Guided Demo — DataShadow',
+    description: 'Self-contained 60-second scripted walkthrough of DataShadow zero-trust minimization.',
+  },
 };
 
 const RouteMetaManager: React.FC = () => {
@@ -81,6 +86,7 @@ export function App() {
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/threat-model" element={<ThreatModelPage />} />
               <Route path="/benchmarks" element={<BenchmarksPage />} />
+              <Route path="/demo" element={<DemoPage />} />
               <Route
                 path="/dashboard"
                 element={
