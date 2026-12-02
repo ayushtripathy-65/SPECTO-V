@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { validateMinimizedPayload } from './validator';
 import { computePopulationBenchmark, SYNTHETIC_POPULATION } from './syntheticData';
+import { authRouter } from './auth';
 import {
   MinimizedBenchmarkPayload,
   MinimizedPremiumPayload,
@@ -23,6 +24,9 @@ const rejectionAuditLog: RejectionLogItem[] = [];
 console.log(
   `[DataShadow Server] Initialized with ${SYNTHETIC_POPULATION.length} synthetic demographic records.`
 );
+
+// Authentication routes
+app.use('/api/auth', authRouter);
 
 // Health check endpoint
 app.get('/api/health', (req: Request, res: Response) => {

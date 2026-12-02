@@ -1,17 +1,19 @@
 import React from 'react';
-import { ShieldCheck, Wifi, WifiOff, ChevronDown, AlertTriangle, UserCircle } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ShieldCheck, ChevronDown, AlertTriangle, UserCircle, LogOut } from 'lucide-react';
 import { PresetProfile, SAMPLE_PROFILES } from '../mock/sampleUsers';
+import { useAuth } from '../context/AuthContext';
 
 interface Props {
-  mode: 'DATASHADOW' | 'TRADITIONAL';
-  onToggleMode: (mode: 'DATASHADOW' | 'TRADITIONAL') => void;
-  isOnline: boolean;
-  isSimulatedOffline: boolean;
-  onToggleSimulatedOffline: () => void;
-  lastPingTime: string;
-  queuedCount: number;
-  onSelectProfile: (profile: PresetProfile) => void;
-  onTriggerRejectionTest: () => void;
+  mode?: 'DATASHADOW' | 'TRADITIONAL';
+  onToggleMode?: (mode: 'DATASHADOW' | 'TRADITIONAL') => void;
+  isOnline?: boolean;
+  isSimulatedOffline?: boolean;
+  onToggleSimulatedOffline?: () => void;
+  lastPingTime?: string;
+  queuedCount?: number;
+  onSelectProfile?: (profile: PresetProfile) => void;
+  onTriggerRejectionTest?: () => void;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
 }
@@ -19,10 +21,9 @@ interface Props {
 export const Navbar: React.FC<Props> = ({
   mode,
   onToggleMode,
-  isOnline,
-  isSimulatedOffline,
+  isSimulatedOffline = false,
   onToggleSimulatedOffline,
-  queuedCount,
+  queuedCount = 0,
   onSelectProfile,
   onTriggerRejectionTest,
   isDarkMode,
@@ -30,6 +31,23 @@ export const Navbar: React.FC<Props> = ({
 }) => {
   const [samplesOpen, setSamplesOpen] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isDashboard = location.pathname === '/dashboard';
+
+  const navLinks = [
+    { to: '/dashboard', label: 'Dashboard' },
+    { to: '/history', label: 'History' },
+    { to: '/profile', label: 'Profile' },
+  ];
+
+  const handleLogout = () => {
+    setMoreOpen(false);
+    logout();
+    navigate('/login');
+  };
 
   return (
     <header
@@ -50,11 +68,20 @@ export const Navbar: React.FC<Props> = ({
           height: 56,
           display: 'flex',
           alignItems: 'center',
-          gap: 16,
+          gap: 14,
         }}
       >
         {/* Brand */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        <Link
+          to="/"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            flexShrink: 0,
+            textDecoration: 'none',
+          }}
+        >
           <ShieldCheck
             size={18}
             style={{ color: 'var(--accent)', flexShrink: 0 }}
@@ -71,158 +98,179 @@ export const Navbar: React.FC<Props> = ({
           >
             DataShadow
           </span>
-          <span
-            style={{
-              fontSize: '12px',
-              color: 'var(--text-tertiary)',
-              display: 'none',
-            }}
-            className="sm-show"
-          >
-            Private-by-default loan and health pre-check
-          </span>
-        </div>
+        </Link>
+
+        {/* App navigation */}
+        <nav style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 8 }}>
+          {navLinks.map(link => {
+            const active = location.pathname === link.to;
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                style={{
+                  padding: '5px 10px',
+                  fontSize: '12px',
+                  fontWeight: active ? 600 : 500,
+                  color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                  background: active ? 'var(--accent-light)' : 'transparent',
+                  borderRadius: 'var(--r-md)',
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
 
         <div style={{ flex: 1 }} />
 
-        {/* Mode segmented control */}
-        <div
-          style={{
-            display: 'flex',
-            background: 'var(--surface-2)',
-            border: '1px solid var(--surface-border)',
-            borderRadius: 'var(--r-lg)',
-            padding: 3,
-            gap: 2,
-          }}
-        >
-          {(['DATASHADOW', 'TRADITIONAL'] as const).map(m => (
-            <button
-              key={m}
-              onClick={() => onToggleMode(m)}
-              style={{
-                padding: '4px 12px',
-                fontSize: '12px',
-                fontWeight: 600,
-                borderRadius: 'var(--r-md)',
-                border: 'none',
-                cursor: 'pointer',
-                transition: 'all 0.15s',
-                fontFamily: 'var(--font-body)',
-                background: mode === m ? 'var(--surface-0)' : 'transparent',
-                color: mode === m ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                boxShadow: mode === m ? 'var(--shadow-sm)' : 'none',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {m === 'DATASHADOW' ? 'DataShadow' : 'Traditional'}
-            </button>
-          ))}
-        </div>
+        {/* Dashboard-only controls */}
+        {isDashboard && mode && onToggleMode && (
+          <div
+            style={{
+              display: 'flex',
+              background: 'var(--surface-2)',
+              border: '1px solid var(--surface-border)',
+              borderRadius: 'var(--r-lg)',
+              padding: 3,
+              gap: 2,
+            }}
+          >
+            {(['DATASHADOW', 'TRADITIONAL'] as const).map(m => (
+              <button
+                key={m}
+                onClick={() => onToggleMode(m)}
+                style={{
+                  padding: '4px 12px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  borderRadius: 'var(--r-md)',
+                  border: 'none',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s',
+                  fontFamily: 'var(--font-body)',
+                  background: mode === m ? 'var(--surface-0)' : 'transparent',
+                  color: mode === m ? 'var(--text-primary)' : 'var(--text-tertiary)',
+                  boxShadow: mode === m ? 'var(--shadow-sm)' : 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {m === 'DATASHADOW' ? 'DataShadow' : 'Traditional'}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Online indicator */}
-        <button
-          onClick={onToggleSimulatedOffline}
-          title={isSimulatedOffline ? 'Click to restore connection' : 'Simulate offline'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: '12px',
-            fontWeight: 500,
-            color: isSimulatedOffline ? 'var(--warn)' : 'var(--text-secondary)',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            fontFamily: 'var(--font-body)',
-            padding: '4px 2px',
-            flexShrink: 0,
-          }}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: '50%',
-              background: isSimulatedOffline ? 'var(--warn)' : 'var(--ok)',
-              display: 'inline-block',
-              flexShrink: 0,
-            }}
-          />
-          {isSimulatedOffline
-            ? `Offline${queuedCount > 0 ? ` · ${queuedCount} queued` : ''}`
-            : 'Online'}
-        </button>
-
-        {/* Load sample dropdown */}
-        <div style={{ position: 'relative' }}>
+        {isDashboard && onToggleSimulatedOffline && (
           <button
-            onClick={() => { setSamplesOpen(v => !v); setMoreOpen(false); }}
+            onClick={onToggleSimulatedOffline}
+            title={isSimulatedOffline ? 'Click to restore connection' : 'Simulate offline'}
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 4,
-              padding: '5px 10px',
+              gap: 6,
               fontSize: '12px',
               fontWeight: 500,
-              color: 'var(--text-secondary)',
+              color: isSimulatedOffline ? 'var(--warn)' : 'var(--text-secondary)',
               background: 'none',
-              border: '1px solid var(--surface-border)',
-              borderRadius: 'var(--r-md)',
+              border: 'none',
               cursor: 'pointer',
               fontFamily: 'var(--font-body)',
-              whiteSpace: 'nowrap',
+              padding: '4px 2px',
+              flexShrink: 0,
             }}
           >
-            <UserCircle size={13} />
-            <span>Load sample</span>
-            <ChevronDown size={11} />
-          </button>
-
-          {samplesOpen && (
-            <div
+            <span
               style={{
-                position: 'absolute',
-                right: 0,
-                top: 'calc(100% + 6px)',
-                background: 'var(--surface-0)',
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                background: isSimulatedOffline ? 'var(--warn)' : 'var(--ok)',
+                display: 'inline-block',
+                flexShrink: 0,
+              }}
+            />
+            {isSimulatedOffline
+              ? `Offline${queuedCount > 0 ? ` · ${queuedCount} queued` : ''}`
+              : 'Online'}
+          </button>
+        )}
+
+        {/* Load sample dropdown */}
+        {isDashboard && onSelectProfile && (
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => { setSamplesOpen(v => !v); setMoreOpen(false); }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+                padding: '5px 10px',
+                fontSize: '12px',
+                fontWeight: 500,
+                color: 'var(--text-secondary)',
+                background: 'none',
                 border: '1px solid var(--surface-border)',
-                borderRadius: 'var(--r-lg)',
-                boxShadow: 'var(--shadow-lg)',
-                width: 240,
-                overflow: 'hidden',
-                zIndex: 100,
+                borderRadius: 'var(--r-md)',
+                cursor: 'pointer',
+                fontFamily: 'var(--font-body)',
+                whiteSpace: 'nowrap',
               }}
             >
-              {SAMPLE_PROFILES.map(p => (
-                <button
-                  key={p.id}
-                  onClick={() => { onSelectProfile(p); setSamplesOpen(false); }}
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    textAlign: 'left',
-                    padding: '9px 14px',
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontFamily: 'var(--font-body)',
-                    borderBottom: '1px solid var(--surface-border)',
-                  }}
-                >
-                  <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>
-                    {p.label}
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: 1 }}>
-                    {p.subtitle}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+              <UserCircle size={13} />
+              <span className="sm-show">Load sample</span>
+              <ChevronDown size={11} />
+            </button>
 
-        {/* More menu */}
+            {samplesOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 'calc(100% + 6px)',
+                  background: 'var(--surface-0)',
+                  border: '1px solid var(--surface-border)',
+                  borderRadius: 'var(--r-lg)',
+                  boxShadow: 'var(--shadow-lg)',
+                  width: 240,
+                  overflow: 'hidden',
+                  zIndex: 100,
+                }}
+              >
+                {SAMPLE_PROFILES.map(p => (
+                  <button
+                    key={p.id}
+                    onClick={() => { onSelectProfile(p); setSamplesOpen(false); }}
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '9px 14px',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontFamily: 'var(--font-body)',
+                      borderBottom: '1px solid var(--surface-border)',
+                    }}
+                  >
+                    <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>
+                      {p.label}
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: 1 }}>
+                      {p.subtitle}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* More / Account menu */}
         <div style={{ position: 'relative' }}>
           <button
             onClick={() => { setMoreOpen(v => !v); setSamplesOpen(false); }}
@@ -242,7 +290,7 @@ export const Navbar: React.FC<Props> = ({
               whiteSpace: 'nowrap',
             }}
           >
-            More
+            {user ? user.name.split(' ')[0] : 'More'}
             <ChevronDown size={11} />
           </button>
 
@@ -256,17 +304,39 @@ export const Navbar: React.FC<Props> = ({
                 border: '1px solid var(--surface-border)',
                 borderRadius: 'var(--r-lg)',
                 boxShadow: 'var(--shadow-lg)',
-                width: 200,
+                width: 210,
                 overflow: 'hidden',
                 zIndex: 100,
               }}
             >
+              {isDashboard && onTriggerRejectionTest && (
+                <button
+                  onClick={() => { onTriggerRejectionTest(); setMoreOpen(false); }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '9px 14px',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-body)',
+                    borderBottom: '1px solid var(--surface-border)',
+                    fontSize: '13px',
+                    color: 'var(--bad)',
+                    fontWeight: 500,
+                  }}
+                >
+                  <AlertTriangle size={13} />
+                  Test server rejection
+                </button>
+              )}
               <button
-                onClick={() => { onTriggerRejectionTest(); setMoreOpen(false); }}
+                onClick={() => { onToggleDarkMode(); setMoreOpen(false); }}
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
+                  display: 'block',
                   width: '100%',
                   textAlign: 'left',
                   padding: '9px 14px',
@@ -276,17 +346,18 @@ export const Navbar: React.FC<Props> = ({
                   fontFamily: 'var(--font-body)',
                   borderBottom: '1px solid var(--surface-border)',
                   fontSize: '13px',
-                  color: 'var(--bad)',
+                  color: 'var(--text-secondary)',
                   fontWeight: 500,
                 }}
               >
-                <AlertTriangle size={13} />
-                Test server rejection
+                {isDarkMode ? 'Light theme' : 'Dark theme'}
               </button>
               <button
-                onClick={() => { onToggleDarkMode(); setMoreOpen(false); }}
+                onClick={handleLogout}
                 style={{
-                  display: 'block',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
                   width: '100%',
                   textAlign: 'left',
                   padding: '9px 14px',
@@ -299,7 +370,8 @@ export const Navbar: React.FC<Props> = ({
                   fontWeight: 500,
                 }}
               >
-                {isDarkMode ? 'Light theme' : 'Dark theme'}
+                <LogOut size={13} />
+                Log out
               </button>
             </div>
           )}
@@ -315,7 +387,7 @@ export const Navbar: React.FC<Props> = ({
       </div>
 
       {/* Offline stripe */}
-      {isSimulatedOffline && (
+      {isDashboard && isSimulatedOffline && (
         <div
           style={{
             background: 'var(--warn-bg)',
