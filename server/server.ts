@@ -1,5 +1,7 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { validateMinimizedPayload } from './validator';
 import { computePopulationBenchmark, SYNTHETIC_POPULATION } from './syntheticData';
 import {
@@ -164,6 +166,17 @@ app.get('/api/rejection-log', (req: Request, res: Response) => {
     count: rejectionAuditLog.length,
     logs: rejectionAuditLog,
   });
+});
+
+// Serve built Vite frontend from dist/ in production
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const distPath = path.resolve(__dirname, '../dist');
+
+app.use(express.static(distPath));
+
+app.get('*', (_req: Request, res: Response) => {
+  res.sendFile(path.join(distPath, 'index.html'));
 });
 
 export default app;
