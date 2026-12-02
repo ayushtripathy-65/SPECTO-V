@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle, Copy, Check, ChevronDown } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Copy, Check, ChevronDown, ShieldAlert, X } from 'lucide-react';
 import { NetworkLogEntry } from '../core/types';
 
 interface Props {
@@ -16,6 +16,7 @@ interface Props {
   networkLogs: NetworkLogEntry[];
   onTriggerRejectionTest: () => void;
   lastRejectionResult: any | null;
+  onDismissRejection?: () => void;
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -37,8 +38,8 @@ export const NetworkTruthPanel: React.FC<Props> = ({
   minimizedPayload,
   metrics,
   networkLogs,
-  onTriggerRejectionTest,
   lastRejectionResult,
+  onDismissRejection,
 }) => {
   const [logsOpen, setLogsOpen] = useState(false);
 
@@ -47,48 +48,148 @@ export const NetworkTruthPanel: React.FC<Props> = ({
     ? (metrics?.rawSensitiveFieldsInTraditional ?? 0)
     : (metrics?.rawSensitiveFieldsInMinimized ?? 0);
 
+  const rawFieldCount = traditionalPayload ? Object.keys(traditionalPayload).length : 0;
+  const minFieldCount = minimizedPayload ? Object.keys(minimizedPayload).length : 0;
+
   return (
-    <div className="panel" style={{ padding: 20 }}>
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-          What left your device
-        </h2>
-        <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', margin: '3px 0 0' }}>
-          Side-by-side comparison of what a typical app sends versus what DataShadow sends.
-        </p>
+    <div className="panel" style={{ padding: 20, transition: 'all 0.25s ease' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+        <div>
+          <h2 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+            What left your device
+          </h2>
+          <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', margin: '3px 0 0' }}>
+            Live side-by-side comparison of what a typical app sends versus what DataShadow transmits.
+          </p>
+        </div>
+
+        {hasData && (
+          <div style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-tertiary)' }}>
+            {metrics.rawBytes} B → {mode === 'DATASHADOW' ? metrics.minimizedBytes : metrics.rawBytes} B
+          </div>
+        )}
       </div>
 
-      {/* Key result line */}
+      {/* Key result banner */}
       {hasData && (
         <div
+          key={mode}
           className="reveal-anim"
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '10px 14px',
-            borderRadius: 'var(--r-md)',
+            flexWrap: 'wrap',
+            gap: 12,
+            padding: '14px 16px',
+            borderRadius: 'var(--r-lg)',
             background: mode === 'DATASHADOW' ? 'var(--ok-bg)' : 'var(--bad-bg)',
-            border: `1px solid ${mode === 'DATASHADOW' ? 'color-mix(in srgb, var(--ok) 25%, transparent)' : 'color-mix(in srgb, var(--bad) 25%, transparent)'}`,
+            border: `1.5px solid ${mode === 'DATASHADOW' ? 'color-mix(in srgb, var(--ok) 40%, transparent)' : 'color-mix(in srgb, var(--bad) 45%, transparent)'}`,
+            marginBottom: 16,
+            transition: 'background-color 0.25s ease, border-color 0.25s ease',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: mode === 'DATASHADOW'
+                  ? 'color-mix(in srgb, var(--ok) 15%, transparent)'
+                  : 'color-mix(in srgb, var(--bad) 15%, transparent)',
+                flexShrink: 0,
+              }}
+            >
+              {mode === 'DATASHADOW'
+                ? <CheckCircle size={18} style={{ color: 'var(--ok)' }} />
+                : <AlertTriangle size={18} style={{ color: 'var(--bad)' }} />
+              }
+            </div>
+            <div>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: mode === 'DATASHADOW' ? 'var(--ok)' : 'var(--bad)' }}>
+                {mode === 'DATASHADOW'
+                  ? '0 sensitive fields left your device'
+                  : `${sensitiveSent} sensitive fields exposed to server`}
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: 2 }}>
+                {mode === 'DATASHADOW'
+                  ? `Payload reduced by ${metrics?.bytesReducedPercent ?? 0}% · Only anonymized bands and Laplace-noised features sent`
+                  : 'Traditional mode active — raw national ID, email, phone, income, and unredacted notes transmitted'}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: '12px',
+                fontWeight: 700,
+                padding: '4px 10px',
+                borderRadius: 'var(--r-pill)',
+                background: 'var(--surface-0)',
+                color: mode === 'DATASHADOW' ? 'var(--ok)' : 'var(--bad)',
+                border: '1px solid var(--surface-border)',
+              }}
+            >
+              {mode === 'DATASHADOW' ? `-${metrics?.bytesReducedPercent ?? 0}% bytes` : '0% minimized'}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Dramatic Server rejection feedback */}
+      {lastRejectionResult && (
+        <div
+          className="reveal-anim"
+          style={{
+            padding: '14px 16px',
+            borderRadius: 'var(--r-lg)',
+            background: 'var(--bad-bg)',
+            border: '1.5px solid var(--bad)',
+            borderLeftWidth: 5,
             marginBottom: 16,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {mode === 'DATASHADOW'
-              ? <CheckCircle size={15} style={{ color: 'var(--ok)', flexShrink: 0 }} />
-              : <AlertTriangle size={15} style={{ color: 'var(--bad)', flexShrink: 0 }} />
-            }
-            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-              {mode === 'DATASHADOW'
-                ? `0 sensitive fields left your device · ${metrics?.bytesReducedPercent ?? 0}% smaller payload`
-                : `${sensitiveSent} sensitive fields sent to server · full raw payload transmitted`}
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: 'var(--bad)', fontSize: '14px' }}>
+              <ShieldAlert size={16} />
+              <span>HTTP 422 Blocked — Zero-Trust Server Defense Triggered</span>
+            </div>
+            {onDismissRejection && (
+              <button
+                onClick={onDismissRejection}
+                title="Dismiss"
+                style={{ background: 'none', border: 'none', color: 'var(--bad)', cursor: 'pointer', padding: 2, display: 'flex' }}
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
-            {mode === 'DATASHADOW'
-              ? `${metrics?.minimizedBytes ?? 0} B sent`
-              : `${metrics?.rawBytes ?? 0} B sent`}
-          </div>
+          <p style={{ margin: '0 0 10px', fontSize: '12px', color: 'var(--text-primary)', fontWeight: 500 }}>
+            {lastRejectionResult.message}
+          </p>
+          {lastRejectionResult.violations?.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+              {lastRejectionResult.violations.map((v: any, i: number) => (
+                <div key={i} style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '11px',
+                  padding: '6px 10px',
+                  background: 'var(--surface-0)',
+                  borderRadius: 'var(--r-sm)',
+                  border: '1px solid color-mix(in srgb, var(--bad) 30%, transparent)',
+                  color: 'var(--text-secondary)',
+                }}>
+                  <span style={{ color: 'var(--bad)', fontWeight: 700 }}>{v.field}</span> [{v.rule}] — {v.detail}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -97,9 +198,11 @@ export const NetworkTruthPanel: React.FC<Props> = ({
         {/* Left: Traditional (raw) */}
         <div style={{
           background: 'var(--surface-1)',
-          border: '1px solid var(--surface-border)',
+          border: `1.5px solid ${mode === 'TRADITIONAL' ? 'var(--bad)' : 'var(--surface-border)'}`,
           borderRadius: 'var(--r-md)',
           overflow: 'hidden',
+          opacity: mode === 'TRADITIONAL' ? 1 : 0.85,
+          transition: 'all 0.25s ease',
         }}>
           <div style={{
             padding: '8px 12px',
@@ -109,9 +212,16 @@ export const NetworkTruthPanel: React.FC<Props> = ({
             justifyContent: 'space-between',
             background: 'var(--bad-bg)',
           }}>
-            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--bad)' }}>
-              What a normal app would send
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--bad)' }}>
+                What a normal app would send
+              </span>
+              {rawFieldCount > 0 && (
+                <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--bad)', opacity: 0.9 }}>
+                  ({rawFieldCount} raw fields)
+                </span>
+              )}
+            </div>
             {traditionalPayload && <CopyButton text={JSON.stringify(traditionalPayload, null, 2)} />}
           </div>
           <pre style={{
@@ -136,9 +246,11 @@ export const NetworkTruthPanel: React.FC<Props> = ({
         {/* Right: DataShadow (minimized) */}
         <div style={{
           background: 'var(--surface-1)',
-          border: '1px solid var(--surface-border)',
+          border: `1.5px solid ${mode === 'DATASHADOW' ? 'var(--ok)' : 'var(--surface-border)'}`,
           borderRadius: 'var(--r-md)',
           overflow: 'hidden',
+          opacity: mode === 'DATASHADOW' ? 1 : 0.75,
+          transition: 'all 0.25s ease',
         }}>
           <div style={{
             padding: '8px 12px',
@@ -148,9 +260,16 @@ export const NetworkTruthPanel: React.FC<Props> = ({
             justifyContent: 'space-between',
             background: 'var(--ok-bg)',
           }}>
-            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ok)' }}>
-              What DataShadow sent
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ok)' }}>
+                What DataShadow sent
+              </span>
+              {minFieldCount > 0 && (
+                <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--ok)', opacity: 0.9 }}>
+                  ({minFieldCount} minimized · 0 PII)
+                </span>
+              )}
+            </div>
             {minimizedPayload && <CopyButton text={JSON.stringify(minimizedPayload, null, 2)} />}
           </div>
           <pre style={{
@@ -172,45 +291,6 @@ export const NetworkTruthPanel: React.FC<Props> = ({
           </pre>
         </div>
       </div>
-
-      {/* Server rejection feedback */}
-      {lastRejectionResult && (
-        <div
-          className="reveal-anim"
-          style={{
-            padding: '12px 14px',
-            borderRadius: 'var(--r-md)',
-            background: 'var(--bad-bg)',
-            border: '1px solid color-mix(in srgb, var(--bad) 30%, transparent)',
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: 'var(--bad)', fontSize: '13px', marginBottom: 6 }}>
-            <AlertTriangle size={14} />
-            Server rejected payload — HTTP 422 Zero-Trust violation
-          </div>
-          <p style={{ margin: '0 0 8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-            {lastRejectionResult.message}
-          </p>
-          {lastRejectionResult.violations?.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {lastRejectionResult.violations.map((v: any, i: number) => (
-                <div key={i} style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '11px',
-                  padding: '5px 8px',
-                  background: 'var(--surface-0)',
-                  borderRadius: 'var(--r-sm)',
-                  border: '1px solid var(--surface-border)',
-                  color: 'var(--text-secondary)',
-                }}>
-                  <span style={{ color: 'var(--bad)', fontWeight: 600 }}>{v.field}</span> [{v.rule}] — {v.detail}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Audit log disclosure */}
       <details onToggle={e => setLogsOpen((e.target as HTMLDetailsElement).open)}>

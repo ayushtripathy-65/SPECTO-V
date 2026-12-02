@@ -4,11 +4,15 @@ import { useAuth } from './AuthContext';
 export interface EvaluationHistoryItem {
   id: string;
   timestamp: string;
+  profileLabel: string;
   mode: 'DATASHADOW' | 'TRADITIONAL';
   status: 'SUCCESS' | 'QUEUED' | 'REJECTED' | 'FAILED';
   creditScore: number;
   dtiRatio: number;
   healthRiskIndex: number;
+  noisedHealthRiskIndex: number;
+  cohortPercentile?: number;
+  premiumBand?: string;
   bytesReducedPercent: number;
   rawSensitiveFieldsCount: number;
   epsilon: number;
