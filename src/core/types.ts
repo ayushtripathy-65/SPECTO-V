@@ -84,7 +84,7 @@ export interface LocalComputeResults {
 }
 
 export interface MinimizedBenchmarkPayload {
-  clientSaltedHash: string; // Pseudonymized one-way identifier
+  sessionNonce: string; // Ephemeral non-linkable session identifier
   ageBucket: string; // e.g. "25-34"
   incomeBracket: string; // e.g. "Tier-2 ($5k-$10k)"
   creditLengthBucket: string; // e.g. "3-5 yrs"
@@ -94,7 +94,7 @@ export interface MinimizedBenchmarkPayload {
 }
 
 export interface MinimizedPremiumPayload {
-  clientSaltedHash: string;
+  sessionNonce: string;
   ageBucket: string;
   healthTier: 'LOW_RISK' | 'MODERATE_RISK' | 'ELEVATED_RISK' | 'HIGH_RISK';
   isSmokerGeneral: boolean;

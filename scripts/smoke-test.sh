@@ -23,7 +23,7 @@ HMAC_RESP=$(curl -s -X POST "$BASE_URL/api/blind-index" \
 BLIND_ID=$(echo "$HMAC_RESP" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.blindIndex || 'ephem_fallback');")
 RESP_B=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/api/benchmark" \
   -H "Content-Type: application/json" \
-  -d "{\"clientSaltedHash\":\"$BLIND_ID\",\"ageBucket\":\"26-30\",\"incomeBracket\":\"Tier 3 (\$5k-\$10k)\",\"creditLengthBucket\":\"5-10 yrs\",\"noisedAggregatedHealthIndex\":32.5,\"epsilon\":1.0}")
+  -d "{\"sessionNonce\":\"$BLIND_ID\",\"ageBucket\":\"26-30\",\"incomeBracket\":\"Tier 3 (\$5k-\$10k)\",\"creditLengthBucket\":\"5-10 yrs\",\"noisedAggregatedHealthIndex\":32.5,\"epsilon\":1.0}")
 CODE_B=$(echo "$RESP_B" | tail -n1)
 BODY_B=$(echo "$RESP_B" | sed '$d')
 echo "  HTTP $CODE_B -> $BODY_B"
@@ -33,7 +33,7 @@ test "$CODE_B" = "200"
 echo "[3/4] POST /api/benchmark with tampered out-of-range health index (999)..."
 RESP_C=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/api/benchmark" \
   -H "Content-Type: application/json" \
-  -d "{\"clientSaltedHash\":\"$BLIND_ID\",\"ageBucket\":\"26-30\",\"incomeBracket\":\"Tier 3 (\$5k-\$10k)\",\"creditLengthBucket\":\"5-10 yrs\",\"noisedAggregatedHealthIndex\":999,\"epsilon\":1.0}")
+  -d "{\"sessionNonce\":\"$BLIND_ID\",\"ageBucket\":\"26-30\",\"incomeBracket\":\"Tier 3 (\$5k-\$10k)\",\"creditLengthBucket\":\"5-10 yrs\",\"noisedAggregatedHealthIndex\":999,\"epsilon\":1.0}")
 CODE_C=$(echo "$RESP_C" | tail -n1)
 BODY_C=$(echo "$RESP_C" | sed '$d')
 echo "  HTTP $CODE_C -> $BODY_C"

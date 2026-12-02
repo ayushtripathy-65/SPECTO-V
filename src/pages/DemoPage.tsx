@@ -1,18 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Play, CheckCircle, AlertTriangle, ArrowLeft, RotateCcw } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { SAMPLE_PROFILES } from '../mock/sampleUsers';
-import { computeAllLocalFeatures } from '../core/localCompute';
-import {
-  addLaplaceNoise,
-  aggregateHealthFlags,
-  bucketAge,
-  bucketCreditTenure,
-  bucketIncome,
-  calculateAge,
-  createEphemeralSessionId,
-} from '../core/transformers';
+import { buildSamplePayloads } from '../core/sampleMetrics';
 import { fetchWithColdStartRetry } from '../utils/fetchWithRetry';
 
 export const DemoPage: React.FC = () => {
@@ -23,24 +14,14 @@ export const DemoPage: React.FC = () => {
   const [running, setRunning] = useState(false);
   const [statusNote, setStatusNote] = useState<string>('Ready — click Start 60s Tour to run the scripted walkthrough.');
 
-  const local = computeAllLocalFeatures(sample);
-  const agg = aggregateHealthFlags(sample.hasDiabetes, sample.hasHypertension, sample.isSmoker, local.bmiCategory);
-  const noised = addLaplaceNoise(agg.compositeScore, 10, 1.0, 0, 100);
-
-  const naivePayload = { ...sample, calculatedTimestamp: new Date().toISOString() };
-  const minimizedPayload = {
-    clientSaltedHash: createEphemeralSessionId(),
-    ageBucket: bucketAge(calculateAge(sample.dob)),
-    incomeBracket: bucketIncome(sample.monthlyIncome),
-    creditLengthBucket: bucketCreditTenure(sample.creditHistoryYears),
-    noisedAggregatedHealthIndex: noised.noisedValue,
-    epsilon: 1.0,
-    timestamp: new Date().toISOString(),
-  };
-
-  const rawBytes = new TextEncoder().encode(JSON.stringify(naivePayload)).length;
-  const minimizedBytes = new TextEncoder().encode(JSON.stringify(minimizedPayload)).length;
-  const reductionPercent = Math.round(((rawBytes - minimizedBytes) / rawBytes) * 1000) / 10;
+  const {
+    local,
+    naivePayload,
+    minimizedPayload,
+    rawBytes,
+    minimizedBytes,
+    bytesReducedPercent: reductionPercent,
+  } = useMemo(() => buildSamplePayloads(), []);
 
   const [serverResult, setServerResult] = useState<any>(null);
 

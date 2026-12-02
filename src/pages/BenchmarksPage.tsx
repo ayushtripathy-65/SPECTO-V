@@ -43,7 +43,7 @@ export const BenchmarksPage: React.FC = () => {
     const agg = aggregateHealthFlags(sample.hasDiabetes, sample.hasHypertension, sample.isSmoker, local.bmiCategory);
     const noised = addLaplaceNoise(agg.compositeScore, 10, 1.0, 0, 100);
     const payload = {
-      clientSaltedHash: createEphemeralSessionId(),
+      sessionNonce: createEphemeralSessionId(),
       ageBucket: bucketAge(calculateAge(sample.dob)),
       incomeBracket: bucketIncome(sample.monthlyIncome),
       creditLengthBucket: bucketCreditTenure(sample.creditHistoryYears),

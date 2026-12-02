@@ -92,7 +92,7 @@ self.onmessage = (event: MessageEvent<WorkerInMessage>) => {
 
         // Ephemeral non-linkable session token (replaces brute-forceable client-side PII hashing;
         // server-side HMAC-SHA256 blind indexing is used if record matching is needed)
-        const clientSaltedHash = createEphemeralSessionId();
+        const sessionNonce = createEphemeralSessionId();
 
         // Aggregated health with Differential Privacy (Laplace noise)
         const aggregatedHealth = aggregateHealthFlags(
@@ -111,7 +111,7 @@ self.onmessage = (event: MessageEvent<WorkerInMessage>) => {
         );
 
         const benchmarkPayload: MinimizedBenchmarkPayload = {
-          clientSaltedHash,
+          sessionNonce,
           ageBucket,
           incomeBracket,
           creditLengthBucket,
@@ -121,7 +121,7 @@ self.onmessage = (event: MessageEvent<WorkerInMessage>) => {
         };
 
         const premiumPayload: MinimizedPremiumPayload = {
-          clientSaltedHash,
+          sessionNonce,
           ageBucket,
           healthTier: aggregatedHealth.riskTier,
           isSmokerGeneral: formData.isSmoker,

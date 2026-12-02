@@ -217,7 +217,10 @@ const distPath = path.resolve(__dirname, '../dist');
 
 app.use(express.static(distPath));
 
-app.get('*', (_req: Request, res: Response) => {
+app.get('*', (req: Request, res: Response) => {
+  if (req.path.startsWith('/api/') || req.path === '/api') {
+    return res.status(404).json({ error: 'Not found' });
+  }
   res.sendFile(path.join(distPath, 'index.html'));
 });
 

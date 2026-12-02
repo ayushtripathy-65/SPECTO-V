@@ -296,7 +296,7 @@ export const DashboardPage: React.FC = () => {
 
   const handleTriggerRejectionTest = useCallback(async () => {
     const dirtyPayload = {
-      clientSaltedHash: 'ephem_test_probe_99',
+      sessionNonce: 'ephem_test_probe_99',
       nationalId: formData.nationalId || '4123 4567 8901',
       email: formData.email || 'victim@unencrypted.org',
       monthlyIncome: 12500,
